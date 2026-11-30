@@ -111,11 +111,11 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
     else setError('Select a branch from the Branch Name filter before adding or uploading a course.')
   }
   const openAddCourse = () => {
-    if (!selectedBranch) { setError('Select a branch from the Branch Name filter before adding a course.'); return }
     setError('')
+    setBranchFilter('all')
     setEditingCourseId('')
     setEditingCoursePlans([])
-    setCourseForm({ courseCode: nextCourseCode(selectedBranch, courses), name: '', courseType: '', mode: 'Offline', duration: '', hours: '', actualFees: '', registrationFees: '', discount: '', academicTestCount: '1', status: 'Active' })
+    setCourseForm({ courseCode: '', name: '', courseType: '', mode: 'Offline', duration: '', hours: '', actualFees: '', registrationFees: '', discount: '', academicTestCount: '1', status: 'Active' })
     setFieldErrors({})
     setCourseModules([])
     setActiveModuleIndex(null)
@@ -846,6 +846,38 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
     selectedSection.append(list)
     container.append(selectedSection)
   }, [addCourseStep, courseForm.actualFees, courseForm.discount, courseForm.registrationFees, error, installmentPlans, loadingInstallmentPlans, openPlanId, paymentPlansOpen, selectedPlanIds])
+
+  useEffect(() => {
+    if (!isAddCourseOpen) return undefined
+    const modal = document.querySelector('.super-admin-course-form-modal')
+    if (!modal || modal.querySelector('.super-admin-course-branch-selector')) return undefined
+    const label = document.createElement('label')
+    label.className = 'super-admin-course-branch-selector'
+    label.textContent = 'Branch Name *'
+    const select = document.createElement('select')
+    select.required = true
+    select.innerHTML = '<option value="all">Select branch</option>'
+    branches.filter((branch) => String(branch.status || '').toLowerCase() !== 'inactive').forEach((branch) => {
+      const option = document.createElement('option')
+      option.value = branch.id || branch.branchId
+      option.textContent = branch.branchName || branch.branchId
+      select.appendChild(option)
+    })
+    select.value = branchFilter
+    select.addEventListener('change', (event) => {
+      const nextBranchId = event.target.value
+      setBranchFilter(nextBranchId)
+      const branch = branches.find((item) => String(item.id || item.branchId) === nextBranchId)
+      setCourseForm((current) => ({ ...current, courseCode: branch ? nextCourseCode(branch, courses) : '' }))
+    })
+    label.appendChild(select)
+    const anchor = modal.querySelector('.super-admin-course-required-badge') || modal.querySelector('.super-admin-course-stepper')
+    anchor?.parentNode?.insertBefore(label, anchor)
+    modal.querySelectorAll('input, textarea, select, form button').forEach((control) => {
+      if (control !== select && !control.classList.contains('super-admin-course-view-close')) control.disabled = !selectedBranch
+    })
+    return () => { label.remove() }
+  }, [branches, branchFilter, courses, isAddCourseOpen, selectedBranch])
 
   return <section className="super-admin-courses-page">
     <header className="super-admin-courses-header">
