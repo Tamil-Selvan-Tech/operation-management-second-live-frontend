@@ -9,6 +9,8 @@ export async function listCompletedStudentCourses(query = {}) {
   params.set('lifecycle', String(query.lifecycle || 'COMPLETED'))
   params.set('page', String(query.page || 1))
   params.set('limit', String(query.limit || 20))
+  if (query.allBranches) params.set('allBranches', 'true')
+  if (query.branchId && query.branchId !== 'all') params.set('branchId', query.branchId)
   if (query.search) params.set('search', query.search)
   if (query.studentId) params.set('studentId', query.studentId)
   if (query.courseId) params.set('courseId', query.courseId)

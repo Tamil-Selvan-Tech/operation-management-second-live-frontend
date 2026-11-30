@@ -850,7 +850,7 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
   return <section className="super-admin-courses-page">
     <header className="super-admin-courses-header">
       <div><p>ACADEMIC OPERATIONS</p><h1>Course Management</h1><span>View and manage courses across all active branches.</span></div>
-      <div className="super-admin-courses-actions"><button type="button" onClick={downloadCourses}><Download size={16} />Download Courses</button><button type="button" className="super-admin-courses-manage-button" onClick={openAddCourse}>+ Add Course</button><button type="button" className="super-admin-courses-upload-button" onClick={openSelectedBranch}>Excel Upload</button><strong>Saved courses: {filtered.length}</strong></div>
+      <div className="super-admin-courses-actions"><button type="button" onClick={downloadCourses}><Download size={16} />Download Courses</button><button type="button" className="super-admin-courses-manage-button" onClick={openAddCourse}>+ Add Course</button><strong>Saved courses: {filtered.length}</strong></div>
     </header>
     <div className="super-admin-courses-toolbar">
       <label><Search size={17} /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search Courses" /></label>
