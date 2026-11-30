@@ -63,8 +63,8 @@ function CourseImportCourseDetails({ course }) {
   </>
 }
 
-export function CourseExcelUpload({ onImported, onView, onStart, onClose, branchCourses = [], pageMode = false, latestCourseCode = '' }) {
-  const [open, setOpen] = useState(pageMode)
+export function CourseExcelUpload({ onImported, onView, onStart, onClose, branchCourses = [], pageMode = false, latestCourseCode = '', branchId = '', autoOpen = false }) {
+  const [open, setOpen] = useState(pageMode || autoOpen)
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
   const [showImportReview, setShowImportReview] = useState(false)
@@ -229,7 +229,7 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
   }
   async function importFile() {
     await run('import', async () => {
-      const next = await queueCourseImportWorkbook(file, preview.previewHash, editsRef.current)
+      const next = await queueCourseImportWorkbook(file, preview.previewHash, editsRef.current, branchId)
       if (!next.imported) {
         setShowImportConfirmation(false)
         setShowImportReview(false)
@@ -286,7 +286,7 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
       }
     })
     await run('preview', async () => {
-      const validatedPreview = await previewCourseWorkbook(file, next)
+      const validatedPreview = await previewCourseWorkbook(file, next, branchId)
       setPreview(validatedPreview)
       setEditsPending(false)
       setPage(1)
@@ -334,7 +334,7 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
     setEdits(next)
     setEditsPending(true)
     await run('preview', async () => {
-      const validatedPreview = await previewCourseWorkbook(file, next)
+      const validatedPreview = await previewCourseWorkbook(file, next, branchId)
       setPreview(validatedPreview)
       setEditsPending(false)
       setPage(1)
@@ -347,7 +347,7 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
   async function validateFile(targetFile = file) {
     if (!targetFile) return
     await run('preview', async () => {
-      const next = await previewCourseWorkbook(targetFile, editsRef.current)
+      const next = await previewCourseWorkbook(targetFile, editsRef.current, branchId)
       setPreview(next); setEditsPending(false); setPage(1); setCoursePage(1); setSheetSearch(''); setSheetFilter('all'); setErrorPage(1)
     })
   }
@@ -471,7 +471,7 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
 
   return (
     <>
-      {!pageMode ? (
+      {!pageMode && !autoOpen ? (
         <>
           <button type="button" className="button button-ghost course-import-toolbar-button" disabled={Boolean(busy)} onClick={() => onStart ? onStart() : start()}>
             <Upload size={16} /> Excel Upload
