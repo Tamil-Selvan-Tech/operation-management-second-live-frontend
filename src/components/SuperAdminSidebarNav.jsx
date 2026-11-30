@@ -124,6 +124,7 @@ export function SuperAdminSidebarNav({ branches = [], isSidebarCollapsed, onClos
       id: 'academic', label: 'Academic Operations', icon: LayoutGrid,
       children: [
         { id: 'students', label: 'Student Management', icon: Users, section: 'students' },
+        { id: 'course-management', label: 'Course Management', icon: FileText, section: 'course-management' },
         { id: 'exams-results', label: 'Exams and Result', icon: FileText, section: 'exams-results' },
         {
           id: 'leaveManagement', label: 'Leave Management', icon: CalendarDays,
