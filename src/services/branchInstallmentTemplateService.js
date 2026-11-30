@@ -169,7 +169,9 @@ function unwrapData(response) {
  */
 export async function listBranchInstallmentTemplates(query = {}) {
   const params = buildSearchParams(query)
-  const response = await request(`/branch-installment-templates?${params.toString()}`)
+  const response = await request(`/branch-installment-templates?${params.toString()}`, {
+    impersonateBranchId: query.branchId || '',
+  })
 
   return {
     data: normalizeBranchInstallmentTemplateList(unwrapData(response)),

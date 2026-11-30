@@ -245,6 +245,8 @@ function buildSearchParams(query = {}) {
 
   params.set('page', String(page))
   params.set('limit', String(limit))
+  if (query.allBranches) params.set('allBranches', 'true')
+  if (query.branchId) params.set('branchId', String(query.branchId))
 
   const search = String(query.search ?? '').trim()
   if (search) params.set('search', search)
@@ -376,8 +378,9 @@ export async function updateBranchCourse(courseId, payload) {
   return normalizeBranchCourse(unwrapData(response))
 }
 
-export async function deleteBranchCourse(courseId) {
-  const response = await request(`/branch-courses/${courseId}`, {
+export async function deleteBranchCourse(courseId, branchId = '') {
+  const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''
+  const response = await request(`/branch-courses/${courseId}${query}`, {
     method: 'DELETE',
   })
 

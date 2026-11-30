@@ -290,7 +290,7 @@ function StatusPill({ value }) {
   return <span className={`completed-students-status completed-students-status--${String(value || '').toLowerCase()}`}>{valueOf(value)}</span>
 }
 
-export function CompletedStudentsPage({ academicProgressByStudent = new Map(), branchAdminName = '', completedStudents = [], completedStudentsLoading = false, courseCatalog = [], onDeleted, paymentHistoryRecords = [], students = [] } = {}) {
+export function CompletedStudentsPage({ academicProgressByStudent = new Map(), branchAdminName = '', branches = [], completedStudents = [], completedStudentsLoading = false, courseCatalog = [], onDeleted, paymentHistoryRecords = [], students = [], allBranches = false } = {}) {
   const [isReportOpen, setIsReportOpen] = useState(false)
   const [isUploadOpen, setIsUploadOpen] = useState(false)
   const [tab, setTab] = useState('COMPLETED')
@@ -298,6 +298,7 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
   const [appliedSearch, setAppliedSearch] = useState('')
   const [sortBy, setSortBy] = useState('createdAt')
   const [sortOrder, setSortOrder] = useState('desc')
+  const [branchId, setBranchId] = useState('all')
   const [page, setPage] = useState(1)
   const [state, setState] = useState({ data: [], meta: null, loading: true, error: '' })
   const [counts, setCounts] = useState({ COMPLETED: null, DISCONTINUED: null })
@@ -314,7 +315,7 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
   const openActionMenu = (event, rowKey) => { const rect = event.currentTarget.getBoundingClientRect(); const width = 142; const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width)); setActionMenuPosition({ top: rect.bottom + 6, left }); setActionMenuKey(rowKey) }
 
   const load = useCallback(async (lifecycle = tab, requestedPage = page, force = false) => {
-    const cacheKey = JSON.stringify([lifecycle, appliedSearch, sortBy, sortOrder])
+    const cacheKey = JSON.stringify([lifecycle, appliedSearch, sortBy, sortOrder, branchId])
     const requestedOffset = (requestedPage - 1) * PAGE_SIZE
     const chunkIndex = Math.floor(requestedOffset / PAGE_FETCH_LIMIT)
     const chunkOffset = chunkIndex * PAGE_FETCH_LIMIT
@@ -470,7 +471,7 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
         setCounts((current) => ({ ...current, COMPLETED: uniqueLocalRows.length }))
         return
       }
-      const result = await listCompletedStudentCourses({ lifecycle, search: appliedSearch, sortBy, sortOrder, page: chunkIndex + 1, limit: PAGE_FETCH_LIMIT })
+      const result = await listCompletedStudentCourses({ allBranches, branchId, lifecycle, search: appliedSearch, sortBy, sortOrder, page: chunkIndex + 1, limit: PAGE_FETCH_LIMIT })
       const normalizedCompleted = Array.isArray(completedStudents) ? completedStudents : []
       const sourceStudents = [
         ...(Array.isArray(students) ? students : []),
@@ -568,7 +569,7 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
       })
       setCounts((current) => ({ ...current, [lifecycle]: uniqueFallbackData.length }))
     }
-  }, [academicProgressByStudent, appliedSearch, branchAdminName, completedStudents, completedStudentsLoading, courseCatalog, page, paymentHistoryRecords, sortBy, sortOrder, students, tab])
+  }, [academicProgressByStudent, allBranches, appliedSearch, branchAdminName, branchId, completedStudents, completedStudentsLoading, courseCatalog, page, paymentHistoryRecords, sortBy, sortOrder, students, tab])
 
   const loadRef = useRef(load)
   useEffect(() => {
@@ -578,7 +579,7 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadRef.current(tab, page) }, 0)
     return () => window.clearTimeout(timer)
-  }, [tab, page, appliedSearch, sortBy, sortOrder])
+  }, [tab, page, appliedSearch, branchId, sortBy, sortOrder])
 
   const openStudentDetails = (row) => {
     setSelected(row)
@@ -699,12 +700,13 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
       <div className="completed-students-toolbar">
         <label className="completed-students-search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { setAppliedSearch(search.trim()); setPage(1) } }} placeholder="Search student, ID, course or email" /></label>
         <button type="button" className="completed-students-search-button" onClick={() => { setAppliedSearch(search.trim()); setPage(1) }}>Search</button>
+        {allBranches ? <select value={branchId} onChange={(event) => { setBranchId(event.target.value); setPage(1) }} aria-label="Filter completed students by branch"><option value="all">All branches</option>{(Array.isArray(branches) ? branches : []).map((branch) => { const id = branch.id || branch.branchId; const name = branch.branchName || branch.name || branch.id || branch.branchId; return id ? <option key={id} value={id}>{name}</option> : null })}</select> : null}
         <select value={`${sortBy}:${sortOrder}`} onChange={(event) => { const [nextSort, nextOrder] = event.target.value.split(':'); setSortBy(nextSort); setSortOrder(nextOrder); setPage(1) }} aria-label="Sort records"><option value="createdAt:desc">Recently added</option><option value="studentName:asc">Name A-Z</option><option value="studentName:desc">Name Z-A</option><option value="courseName:asc">Course A-Z</option><option value="courseStartDate:desc">Newest course</option></select>
       </div>
 
       {state.error ? <div className="completed-students-error" role="alert">{state.error}</div> : null}
-      <div className="completed-students-table-wrap"><table aria-busy={state.loading}><thead><tr><th>Student</th><th>Course</th><th>Dates</th><th>Batch / Faculty</th><th>Attendance</th><th>Total Fees</th><th>Paid</th><th>Pending</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        {state.loading ? <CompletedStudentsTableSkeleton /> : displayRows.length ? displayRows.map((row) => { const rowKey = `${row.studentId || row.recordId}-${row.courseName || row.courseId}`; return <tr key={rowKey} onClick={() => openStudentDetails(row)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openStudentDetails(row) } }} role="button" tabIndex={0}><td><strong>{valueOf(row.studentName)}</strong><small>{valueOf(row.studentId)}</small></td><td>{valueOf(row.courseName)}</td><td>{formatDate(row.courseStartDate)}<small>to {formatDate(row.courseEndDate)}</small></td><td>{valueOf(row.batchName)}<small>{valueOf(row.facultyName)}</small></td><td>{attendanceLabel(row)}</td><td>{formatMoney(row.totalFees)}</td><td>{formatMoney(row.paidAmount)}</td><td>{formatMoney(row.pendingAmount)}</td><td><StatusPill value={row.lifecycleStatus || tab} /></td><td className="completed-students-actions"><div className="completed-students-action-menu"><button type="button" className="completed-students-action-trigger" aria-label={`Open actions for ${row.studentName || 'student'}`} aria-expanded={actionMenuKey === rowKey} onMouseEnter={(event) => openActionMenu(event, rowKey)} onMouseLeave={() => { if (actionMenuKey === rowKey && !actionMenuPinned) { setActionMenuKey(null); setActionMenuPosition(null) } }} onClick={(event) => { event.stopPropagation(); if (actionMenuKey === rowKey && actionMenuPinned) { setActionMenuKey(null); setActionMenuPosition(null); setActionMenuPinned(false) } else { setActionMenuPinned(true); openActionMenu(event, rowKey) } }}><MoreVertical size={18} /></button>{actionMenuKey === rowKey ? <div className="completed-students-action-dropdown" role="menu" style={actionMenuPosition ? { top: `${actionMenuPosition.top}px`, left: `${actionMenuPosition.left}px` } : undefined}><button type="button" role="menuitem" onClick={(event) => { event.stopPropagation(); setActionMenuKey(null); setActionMenuPosition(null); setActionMenuPinned(false); openStudentDetails(row) }}><Eye size={15} /> View</button><button type="button" role="menuitem" className="is-danger" onClick={(event) => { event.stopPropagation(); setActionMenuKey(null); setActionMenuPosition(null); setActionMenuPinned(false); setDeleteState({ busy: false, error: '' }); setDeleteTarget(row) }}><Trash2 size={15} /> Delete</button></div> : null}</div></td></tr> }) : <tr><td colSpan="10" className="completed-students-state"><CheckCircle2 size={22} /><strong>No {tab === 'COMPLETED' ? 'completed' : 'discontinued'} course records found.</strong><span>Records will appear here when the persisted course status changes.</span></td></tr>}
+      <div className="completed-students-table-wrap"><table aria-busy={state.loading}><thead><tr><th>Student</th>{allBranches ? <th>Branch</th> : null}<th>Course</th><th>Dates</th><th>Batch / Faculty</th><th>Attendance</th><th>Total Fees</th><th>Paid</th><th>Pending</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        {state.loading ? <CompletedStudentsTableSkeleton /> : displayRows.length ? displayRows.map((row) => { const rowKey = `${row.studentId || row.recordId}-${row.courseName || row.courseId}`; return <tr key={rowKey} onClick={() => openStudentDetails(row)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openStudentDetails(row) } }} role="button" tabIndex={0}><td><strong>{valueOf(row.studentName)}</strong><small>{valueOf(row.studentId)}</small></td>{allBranches ? <td><strong>{valueOf(row.branchName)}</strong></td> : null}<td>{valueOf(row.courseName)}</td><td>{formatDate(row.courseStartDate)}<small>to {formatDate(row.courseEndDate)}</small></td><td>{valueOf(row.batchName)}<small>{valueOf(row.facultyName)}</small></td><td>{attendanceLabel(row)}</td><td>{formatMoney(row.totalFees)}</td><td>{formatMoney(row.paidAmount)}</td><td>{formatMoney(row.pendingAmount)}</td><td><StatusPill value={row.lifecycleStatus || tab} /></td><td className="completed-students-actions"><div className="completed-students-action-menu"><button type="button" className="completed-students-action-trigger" aria-label={`Open actions for ${row.studentName || 'student'}`} aria-expanded={actionMenuKey === rowKey} onMouseEnter={(event) => openActionMenu(event, rowKey)} onMouseLeave={() => { if (actionMenuKey === rowKey && !actionMenuPinned) { setActionMenuKey(null); setActionMenuPosition(null) } }} onClick={(event) => { event.stopPropagation(); if (actionMenuKey === rowKey && actionMenuPinned) { setActionMenuKey(null); setActionMenuPosition(null); setActionMenuPinned(false) } else { setActionMenuPinned(true); openActionMenu(event, rowKey) } }}><MoreVertical size={18} /></button>{actionMenuKey === rowKey ? <div className="completed-students-action-dropdown" role="menu" style={actionMenuPosition ? { top: `${actionMenuPosition.top}px`, left: `${actionMenuPosition.left}px` } : undefined}><button type="button" role="menuitem" onClick={(event) => { event.stopPropagation(); setActionMenuKey(null); setActionMenuPosition(null); setActionMenuPinned(false); openStudentDetails(row) }}><Eye size={15} /> View</button><button type="button" role="menuitem" className="is-danger" onClick={(event) => { event.stopPropagation(); setActionMenuKey(null); setActionMenuPosition(null); setActionMenuPinned(false); setDeleteState({ busy: false, error: '' }); setDeleteTarget(row) }}><Trash2 size={15} /> Delete</button></div> : null}</div></td></tr> }) : <tr><td colSpan={allBranches ? 11 : 10} className="completed-students-state"><CheckCircle2 size={22} /><strong>No {tab === 'COMPLETED' ? 'completed' : 'discontinued'} course records found.</strong><span>Records will appear here when the persisted course status changes.</span></td></tr>}
       </tbody></table></div>
 
       <footer className="completed-students-pagination">

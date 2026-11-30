@@ -64,6 +64,9 @@ import { SalesCrmReportPage } from './SalesCrmReportPage'
 import { SuperAdminSalesCrmPanel } from '../components/SuperAdminSalesCrmPanel'
 import { SuperAdminInstituteLeavePanel } from '../components/SuperAdminInstituteLeavePanel'
 import SuperAdminSalesAdminLeavePage from './SuperAdminSalesAdminLeavePage'
+import SuperAdminPaymentsPage from './SuperAdminPaymentsPage'
+import SuperAdminCoursesPage from './SuperAdminCoursesPage'
+import { CompletedStudentsPage } from './CompletedStudentsPage'
 import { loadBranchStudents } from '../lib/branchStudentStore'
 import { loadBranchPaymentHistoryEntries } from '../lib/branchPaymentHistoryStore'
 import { buildModernPaymentReceiptHtml } from '../components/payments/RecordPayment'
@@ -678,7 +681,7 @@ function validateBranchForm(form, existingBranches = [], ignoreBranchId = null) 
 function getInitialSuperAdminSection(search = '') {
   const params = new URLSearchParams(search)
   const section = params.get('section')
-  return ['branches', 'branch-admin', 'faculty', 'sales-admin', 'user-role', 'students', 'exams-results', 'academic-tests', 'leave-management', 'faculty-leave', 'sales-admin-leave', 'discontinuations', 'helpdesk', 'settings', 'profile', 'reports', 'metric-branches', 'metric-students', 'metric-admissions', 'metric-total-payment', 'metric-month-payment', 'metric-outstanding', 'metric-month-due', 'metric-today-due', 'metric-overdue', 'metric-due-students', 'metric-today-collection'].includes(section) ? section : 'dashboard'
+  return ['branches', 'branch-admin', 'faculty', 'sales-admin', 'user-role', 'students', 'completed-students', 'course-management', 'payments', 'exams-results', 'academic-tests', 'leave-management', 'faculty-leave', 'sales-admin-leave', 'discontinuations', 'helpdesk', 'settings', 'profile', 'reports', 'metric-branches', 'metric-students', 'metric-admissions', 'metric-total-payment', 'metric-month-payment', 'metric-outstanding', 'metric-month-due', 'metric-today-due', 'metric-overdue', 'metric-due-students', 'metric-today-collection'].includes(section) ? section : 'dashboard'
 }
 
 function readPersistedEmbeddedView() {
@@ -960,8 +963,9 @@ export function SuperAdminDashboardPage() {
 
   useEffect(() => {
     const isAdmissionsView = activeSection === 'sales-admin' && new URLSearchParams(location.search).get('view') === 'admissions'
+    const isPaymentsView = activeSection === 'payments'
     const isReportDownloadsView = activeSection === 'reports' && new URLSearchParams(location.search).get('view') === 'downloads'
-    if ((activeSection !== 'students' && !isAdmissionsView && !isReportDownloadsView) || !branches.length) {
+    if ((activeSection !== 'students' && !isAdmissionsView && !isPaymentsView && !isReportDownloadsView) || !branches.length) {
       setIsGlobalStudentsLoading(false)
       setAllBranchStudents([])
       return undefined
@@ -2165,7 +2169,7 @@ const filteredBranches = useMemo(() => {
           key={`${embeddedBranch.id || embeddedBranch.branchId || 'branch'}:${embeddedStudentEditId || 'dashboard'}`}
           embeddedMode={true}
           branchData={embeddedBranch}
-          initialSection={embeddedStudentEditId ? 'students' : 'dashboard'}
+          initialSection={embeddedStudentEditId ? 'students' : new URLSearchParams(location.search).get('section') === 'course-management' ? 'courses' : 'dashboard'}
           initialStudentEditId={embeddedStudentEditId}
           onEmbeddedStudentSaved={(updatedStudent) => {
             const studentId = String(updatedStudent?.studentId || updatedStudent?.studentCode || embeddedStudentEditId || new URLSearchParams(location.search).get('student') || '').trim()
@@ -2660,6 +2664,10 @@ const filteredBranches = useMemo(() => {
                     <span className="super-admin-sidebar-subitem-icon" aria-hidden="true"><Users size={15} strokeWidth={2.1} /></span>
                     <span>Student Management</span>
                   </button>
+                  <button type="button" className="super-admin-sidebar-subitem" onClick={() => { setIsSidebarFlyoutDismissed(true); setActiveSection('completed-students'); setIsMobileSidebarOpen(false) }}>
+                    <span className="super-admin-sidebar-subitem-icon" aria-hidden="true"><CheckCircle2 size={15} strokeWidth={2.1} /></span>
+                    <span>Completed Students</span>
+                  </button>
                   <div className="super-admin-sidebar-collapsed-group-nested">
                     <button
                       type="button"
@@ -2694,7 +2702,7 @@ const filteredBranches = useMemo(() => {
               </div>
               <button
                 type="button"
-                className={`super-admin-sidebar-section-toggle ${['students', 'leave-management', 'faculty-leave', 'sales-admin-leave', 'discontinuations'].includes(activeSection) ? 'is-active' : ''}`.trim()}
+                className={`super-admin-sidebar-section-toggle ${['students', 'completed-students', 'leave-management', 'faculty-leave', 'sales-admin-leave', 'discontinuations'].includes(activeSection) ? 'is-active' : ''}`.trim()}
                 aria-expanded={isAcademicOperationsExpanded}
                 onClick={() => setIsAcademicOperationsExpanded((current) => !current)}
               >
@@ -2710,6 +2718,15 @@ const filteredBranches = useMemo(() => {
               >
                 <span className="super-admin-sidebar-icon" aria-hidden="true"><Users size={18} strokeWidth={2.2} /></span>
                 <span>Student Management</span>
+              </button>
+              <button
+                type="button"
+                className={`super-admin-sidebar-item ${activeSection === 'completed-students' ? 'is-active' : ''}`.trim()}
+                data-tooltip="Completed Students"
+                onClick={() => { setActiveSection('completed-students'); setIsMobileSidebarOpen(false) }}
+              >
+                <span className="super-admin-sidebar-icon" aria-hidden="true"><CheckCircle2 size={18} strokeWidth={2.2} /></span>
+                <span>Completed Students</span>
               </button>
               <div
                 className={`super-admin-sidebar-branch-nav super-admin-sidebar-academic-leave ${isSidebarFlyoutDismissed ? 'is-flyout-dismissed' : ''}`.trim()}
@@ -3306,6 +3323,12 @@ const filteredBranches = useMemo(() => {
               </section>
             ) : activeSection === 'user-role' ? (
               <UserRoleManagementPage pageType="branch" onViewDashboard={openViewDashboardConfirm} />
+            ) : activeSection === 'payments' ? (
+              <SuperAdminPaymentsPage students={allBranchStudents} branches={globalBranchFilterOptions} />
+            ) : activeSection === 'completed-students' ? (
+              <CompletedStudentsPage allBranches branches={globalBranchFilterOptions} completedStudents={[]} completedStudentsLoading={false} />
+            ) : activeSection === 'course-management' ? (
+              <SuperAdminCoursesPage branches={globalBranchFilterOptions} onManageBranch={(branch) => { setEmbeddedBranch(branch); setImpersonateBranchId(branch.id || branch.branchId || null) }} />
             ) : activeSection === 'sales-admin' && ['leads', 'admissions'].includes(new URLSearchParams(location.search).get('view')) ? (
               <SuperAdminSalesCrmPanel view={new URLSearchParams(location.search).get('view')} students={allBranchStudents} studentsLoading={isGlobalStudentsLoading} branches={globalBranchFilterOptions} currentUser={user} />
             ) : activeSection === 'sales-admin' ? (
