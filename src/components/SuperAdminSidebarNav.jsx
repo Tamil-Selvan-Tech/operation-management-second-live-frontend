@@ -18,6 +18,7 @@ import {
   Shield,
   UserRound,
   Users,
+  WalletCards,
 } from 'lucide-react'
 
 function getSection(search) {
@@ -228,6 +229,13 @@ export function SuperAdminSidebarNav({ branches = [], isSidebarCollapsed, onClos
           </div>
           {(isBranchExpanded || isSidebarCollapsed) ? <div className="super-admin-sidebar-branch-list" aria-label="Active branches"><div className="super-admin-sidebar-branch-list-title">Branch Management</div>{activeBranches.map((branch) => <button key={branch.id || branch.branchId} type="button" className="super-admin-sidebar-branch-name" onClick={() => openBranch(branch)}><span className="super-admin-sidebar-branch-dot" aria-hidden="true" /><span>{branch.branchName || branch.branchId || 'Active branch'}</span></button>)}{!activeBranches.length ? <span className="super-admin-sidebar-branch-empty">No active branches</span> : null}</div> : null}
         </div>
+      </div>
+
+      <div className="super-admin-sidebar-section">
+        <button type="button" className={`super-admin-sidebar-item ${!isNotifications && activeSection === 'payments' ? 'is-active' : ''}`.trim()} data-tooltip="Fee & Accounts Management" onClick={() => go('/dashboard/super-admin?section=payments')}>
+          <span className="super-admin-sidebar-icon"><WalletCards size={18} strokeWidth={2.2} /></span>
+          <span>Fee & Accounts Management</span>
+        </button>
       </div>
 
       {groupDefinitions.map(renderGroup)}

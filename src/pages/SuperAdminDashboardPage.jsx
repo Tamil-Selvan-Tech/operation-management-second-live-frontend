@@ -64,6 +64,7 @@ import { SalesCrmReportPage } from './SalesCrmReportPage'
 import { SuperAdminSalesCrmPanel } from '../components/SuperAdminSalesCrmPanel'
 import { SuperAdminInstituteLeavePanel } from '../components/SuperAdminInstituteLeavePanel'
 import SuperAdminSalesAdminLeavePage from './SuperAdminSalesAdminLeavePage'
+import SuperAdminPaymentsPage from './SuperAdminPaymentsPage'
 import { loadBranchStudents } from '../lib/branchStudentStore'
 import { loadBranchPaymentHistoryEntries } from '../lib/branchPaymentHistoryStore'
 import { buildModernPaymentReceiptHtml } from '../components/payments/RecordPayment'
@@ -678,7 +679,7 @@ function validateBranchForm(form, existingBranches = [], ignoreBranchId = null) 
 function getInitialSuperAdminSection(search = '') {
   const params = new URLSearchParams(search)
   const section = params.get('section')
-  return ['branches', 'branch-admin', 'faculty', 'sales-admin', 'user-role', 'students', 'exams-results', 'academic-tests', 'leave-management', 'faculty-leave', 'sales-admin-leave', 'discontinuations', 'helpdesk', 'settings', 'profile', 'reports', 'metric-branches', 'metric-students', 'metric-admissions', 'metric-total-payment', 'metric-month-payment', 'metric-outstanding', 'metric-month-due', 'metric-today-due', 'metric-overdue', 'metric-due-students', 'metric-today-collection'].includes(section) ? section : 'dashboard'
+  return ['branches', 'branch-admin', 'faculty', 'sales-admin', 'user-role', 'students', 'payments', 'exams-results', 'academic-tests', 'leave-management', 'faculty-leave', 'sales-admin-leave', 'discontinuations', 'helpdesk', 'settings', 'profile', 'reports', 'metric-branches', 'metric-students', 'metric-admissions', 'metric-total-payment', 'metric-month-payment', 'metric-outstanding', 'metric-month-due', 'metric-today-due', 'metric-overdue', 'metric-due-students', 'metric-today-collection'].includes(section) ? section : 'dashboard'
 }
 
 function readPersistedEmbeddedView() {
@@ -960,8 +961,9 @@ export function SuperAdminDashboardPage() {
 
   useEffect(() => {
     const isAdmissionsView = activeSection === 'sales-admin' && new URLSearchParams(location.search).get('view') === 'admissions'
+    const isPaymentsView = activeSection === 'payments'
     const isReportDownloadsView = activeSection === 'reports' && new URLSearchParams(location.search).get('view') === 'downloads'
-    if ((activeSection !== 'students' && !isAdmissionsView && !isReportDownloadsView) || !branches.length) {
+    if ((activeSection !== 'students' && !isAdmissionsView && !isPaymentsView && !isReportDownloadsView) || !branches.length) {
       setIsGlobalStudentsLoading(false)
       setAllBranchStudents([])
       return undefined
@@ -3306,6 +3308,8 @@ const filteredBranches = useMemo(() => {
               </section>
             ) : activeSection === 'user-role' ? (
               <UserRoleManagementPage pageType="branch" onViewDashboard={openViewDashboardConfirm} />
+            ) : activeSection === 'payments' ? (
+              <SuperAdminPaymentsPage students={allBranchStudents} branches={globalBranchFilterOptions} />
             ) : activeSection === 'sales-admin' && ['leads', 'admissions'].includes(new URLSearchParams(location.search).get('view')) ? (
               <SuperAdminSalesCrmPanel view={new URLSearchParams(location.search).get('view')} students={allBranchStudents} studentsLoading={isGlobalStudentsLoading} branches={globalBranchFilterOptions} currentUser={user} />
             ) : activeSection === 'sales-admin' ? (
