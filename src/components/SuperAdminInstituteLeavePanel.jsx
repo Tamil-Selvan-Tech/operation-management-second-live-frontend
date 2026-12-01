@@ -11,7 +11,7 @@ export function SuperAdminInstituteLeavePanel({ leaves = [], branches = [], load
   const [status, setStatus] = useState('all')
   const [branch, setBranch] = useState('all')
   const [page, setPage] = useState(1)
-  const pageSize = 10
+  const pageSize = 5
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
     return leaves.filter((leave) => {

@@ -63,7 +63,7 @@ function CourseImportCourseDetails({ course }) {
   </>
 }
 
-export function CourseExcelUpload({ onImported, onView, onStart, onClose, branchCourses = [], pageMode = false, latestCourseCode = '', branchId = '', autoOpen = false }) {
+export function CourseExcelUpload({ onImported, onView, onStart, onClose, branchCourses = [], branches = [], selectedBranchId = '', onBranchChange, pageMode = false, latestCourseCode = '', branchId = '', autoOpen = false }) {
   const [open, setOpen] = useState(pageMode || autoOpen)
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -386,6 +386,7 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
             </header>
             <div className="course-import-body">
               <p id="course-import-description" className="course-import-description">Create courses with their modules, submodules and existing payment plans in one upload.</p>
+              {branches.length ? <label className="course-import-branch-field">Branch Name *<select value={selectedBranchId || ''} onChange={(event) => onBranchChange?.(event.target.value)} required><option value="">Select branch</option>{branches.map((branch) => <option key={branch.id || branch.branchId} value={branch.id || branch.branchId}>{branch.branchName || branch.branchId}</option>)}</select></label> : null}
               <ol className="course-import-steps" aria-label="Upload progress">
                 {['Upload course excel', 'Review & validate', 'Import results'].map((label, index) => {
                   const current = result || showImportReview ? 2 : preview ? 1 : 0
@@ -402,7 +403,7 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
                 <>
                   {(!preview || (!pageMode && busy !== 'preview')) ? <div className={'course-import-upload-options' + (preview && busy !== 'preview' ? ' has-preview' : '')}>
                     {(!preview || (pageMode && busy === 'preview')) ? <div className="course-import-instructions"><strong>Before you upload</strong><p>Use the four-sheet template to add courses, or download this branch’s course list for reference.</p><div className="course-import-download-actions"><button type="button" className="button button-ghost" disabled={Boolean(busy)} onClick={() => void run('template', downloadCourseTemplate)}><Download size={15} /> Download template</button><CourseExcelExport courses={branchCourses} /></div></div> : null}
-                    <label className={"course-import-file" + (file ? " has-file" : "") + (busy === 'preview' ? " is-loading" : "")} aria-busy={busy === 'preview'}><>{busy === 'preview' ? <div className="course-import-file-progress" role="status" aria-live="polite"><Loader2 size={23} className="course-import-spinner" aria-hidden="true" /><strong>Uploading course workbook...</strong><span>{file?.name || 'Please wait while we validate the workbook.'}</span></div> : <><Upload size={23} /><strong>{file?.name || 'Choose an Excel workbook'}</strong><span>{file ? (file.size / 1024).toFixed(1) + ' KB | .xlsx' : '.xlsx Excel workbook | no course-count cap'}</span></>}</><input aria-label="Choose course Excel workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={Boolean(busy)} onChange={(event) => { if (event.target.files?.[0]) choose(event.target.files[0]); event.target.value = '' }} /></label>
+                    <label className={"course-import-file" + (file ? " has-file" : "") + (busy === 'preview' ? " is-loading" : "")} aria-busy={busy === 'preview'}><>{busy === 'preview' ? <div className="course-import-file-progress" role="status" aria-live="polite"><Loader2 size={23} className="course-import-spinner" aria-hidden="true" /><strong>Uploading course workbook...</strong><span>{file?.name || 'Please wait while we validate the workbook.'}</span></div> : <><Upload size={23} /><strong>{file?.name || 'Choose an Excel workbook'}</strong><span>{file ? (file.size / 1024).toFixed(1) + ' KB | .xlsx' : '.xlsx Excel workbook | no course-count cap'}</span></>}</><input aria-label="Choose course Excel workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={Boolean(busy) || (branches.length > 0 && !branchId)} onChange={(event) => { if (event.target.files?.[0]) choose(event.target.files[0]); event.target.value = '' }} /></label>
                   </div> : null}
                   {preview ? (
                     <>
