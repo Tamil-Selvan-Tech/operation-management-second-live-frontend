@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, Download, Search, X } from 'lucide-react'
 import { createBranchCourse, deleteBranchCourse, listAllBranchCourses, updateBranchCourse } from '../services/branchCourseService'
 import { listBranchInstallmentTemplates } from '../services/branchInstallmentTemplateService'
+import { CourseExcelUpload } from '../components/CourseExcelUpload'
 import '../styles/SuperAdminCoursesPage.css'
 
 const RUPEE = String.fromCharCode(0x20b9)
@@ -58,6 +59,7 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
   const [expandedViewModuleIds, setExpandedViewModuleIds] = useState([])
   const [expandedViewPlanIds, setExpandedViewPlanIds] = useState([])
   const [isAddCourseOpen, setIsAddCourseOpen] = useState(false)
+  const [isExcelUploadOpen, setIsExcelUploadOpen] = useState(false)
   const [savingCourse, setSavingCourse] = useState(false)
   const [addCourseStep, setAddCourseStep] = useState(1)
   const [courseModules, setCourseModules] = useState([])
@@ -86,6 +88,19 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
     return () => { active = false }
   }, [])
 
+  useEffect(() => {
+    const refreshAfterImport = async () => {
+      try {
+        const result = await listAllBranchCourses({ allBranches: true, limit: 100 })
+        setCourses(Array.isArray(result?.data) ? result.data : [])
+      } catch (nextError) {
+        setError(nextError?.message || 'Unable to refresh imported courses.')
+      }
+    }
+    window.addEventListener('cispro:course-import-completed', refreshAfterImport)
+    return () => window.removeEventListener('cispro:course-import-completed', refreshAfterImport)
+  }, [])
+
   const branchOptions = useMemo(() => {
     const map = new Map()
     branches.forEach((branch) => map.set(String(branch.id || branch.branchId), branch.branchName || branch.branchId))
@@ -107,15 +122,16 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
   const visible = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
   const selectedBranch = branches.find((branch) => String(branch.id || branch.branchId) === String(branchFilter))
   const openSelectedBranch = () => {
-    if (selectedBranch && onManageBranch) onManageBranch(selectedBranch)
-    else setError('Select a branch from the Branch Name filter before adding or uploading a course.')
+    setError('')
+    setBranchFilter('all')
+    setIsExcelUploadOpen(true)
   }
   const openAddCourse = () => {
-    if (!selectedBranch) { setError('Select a branch from the Branch Name filter before adding a course.'); return }
     setError('')
+    setBranchFilter('all')
     setEditingCourseId('')
     setEditingCoursePlans([])
-    setCourseForm({ courseCode: nextCourseCode(selectedBranch, courses), name: '', courseType: '', mode: 'Offline', duration: '', hours: '', actualFees: '', registrationFees: '', discount: '', academicTestCount: '1', status: 'Active' })
+    setCourseForm({ courseCode: '', name: '', courseType: '', mode: 'Offline', duration: '', hours: '', actualFees: '', registrationFees: '', discount: '', academicTestCount: '1', status: 'Active' })
     setFieldErrors({})
     setCourseModules([])
     setActiveModuleIndex(null)
@@ -847,10 +863,42 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
     container.append(selectedSection)
   }, [addCourseStep, courseForm.actualFees, courseForm.discount, courseForm.registrationFees, error, installmentPlans, loadingInstallmentPlans, openPlanId, paymentPlansOpen, selectedPlanIds])
 
+  useEffect(() => {
+    if (!isAddCourseOpen) return undefined
+    const modal = document.querySelector('.super-admin-course-form-modal')
+    if (!modal || modal.querySelector('.super-admin-course-branch-selector')) return undefined
+    const label = document.createElement('label')
+    label.className = 'super-admin-course-branch-selector'
+    label.textContent = 'Branch Name *'
+    const select = document.createElement('select')
+    select.required = true
+    select.innerHTML = '<option value="all">Select branch</option>'
+    branches.filter((branch) => String(branch.status || '').toLowerCase() !== 'inactive').forEach((branch) => {
+      const option = document.createElement('option')
+      option.value = branch.id || branch.branchId
+      option.textContent = branch.branchName || branch.branchId
+      select.appendChild(option)
+    })
+    select.value = branchFilter
+    select.addEventListener('change', (event) => {
+      const nextBranchId = event.target.value
+      setBranchFilter(nextBranchId)
+      const branch = branches.find((item) => String(item.id || item.branchId) === nextBranchId)
+      setCourseForm((current) => ({ ...current, courseCode: branch ? nextCourseCode(branch, courses) : '' }))
+    })
+    label.appendChild(select)
+    const anchor = modal.querySelector('.super-admin-course-required-badge') || modal.querySelector('.super-admin-course-stepper')
+    anchor?.parentNode?.insertBefore(label, anchor)
+    modal.querySelectorAll('input, textarea, select, form button').forEach((control) => {
+      if (control !== select && !control.classList.contains('super-admin-course-view-close')) control.disabled = !selectedBranch
+    })
+    return () => { label.remove() }
+  }, [branches, branchFilter, courses, isAddCourseOpen, selectedBranch])
+
   return <section className="super-admin-courses-page">
     <header className="super-admin-courses-header">
       <div><p>ACADEMIC OPERATIONS</p><h1>Course Management</h1><span>View and manage courses across all active branches.</span></div>
-      <div className="super-admin-courses-actions"><button type="button" onClick={downloadCourses}><Download size={16} />Download Courses</button><button type="button" className="super-admin-courses-manage-button" onClick={openAddCourse}>+ Add Course</button><strong>Saved courses: {filtered.length}</strong></div>
+      <div className="super-admin-courses-actions"><button type="button" onClick={downloadCourses}><Download size={16} />Download Courses</button><button type="button" className="super-admin-courses-manage-button" onClick={openAddCourse}>+ Add Course</button><button type="button" className="super-admin-courses-upload-button" onClick={openSelectedBranch}>Excel Upload</button><strong>Saved courses: {filtered.length}</strong></div>
     </header>
     <div className="super-admin-courses-toolbar">
       <label><Search size={17} /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search Courses" /></label>
@@ -863,6 +911,8 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
     {viewCourse ? <div className="super-admin-course-view-backdrop" onClick={() => setViewCourse(null)}><section className="super-admin-course-view-modal" onClick={(event) => event.stopPropagation()}><button type="button" className="super-admin-course-view-close" onClick={() => setViewCourse(null)}><X size={18} /></button><p>COURSE DETAILS</p><h2>{viewCourse.name}</h2><span>{viewCourse.courseCode} - {viewCourse.branch?.branchName || viewCourse.branchId}</span><dl><div><dt>Course Type</dt><dd>{viewCourse.courseType || '-'}</dd></div><div><dt>Mode</dt><dd>{viewCourse.mode || '-'}</dd></div><div><dt>Duration</dt><dd>{viewCourse.duration ? `${viewCourse.duration} months` : '-'}</dd></div><div><dt>Hours</dt><dd>{viewCourse.hours || '-'}</dd></div><div><dt>Standard Fee</dt><dd>{money(viewCourse.actualFees)}</dd></div><div><dt>Final Fee</dt><dd>{money(viewCourse.afterDiscount || viewCourse.actualFees)}</dd></div></dl><h3>Description</h3><p className="super-admin-course-description">{viewCourse.description || 'No description available.'}</p></section></div> : null}
     {isAddCourseOpen ? <div className="super-admin-course-view-backdrop" onClick={() => !savingCourse && setIsAddCourseOpen(false)}><section className="super-admin-course-form-modal" onClick={(event) => event.stopPropagation()}><button type="button" className="super-admin-course-view-close" onClick={() => !savingCourse && setIsAddCourseOpen(false)}><X size={18} /></button><p>COURSE ENTRY</p><h2>Add Course</h2><span>Selected branch: {selectedBranch?.branchName || selectedBranch?.branchId}</span><small className="super-admin-course-required-badge">Required fields marked *</small><div className="super-admin-course-stepper"><button type="button" className={addCourseStep === 1 ? 'is-active' : ''} onClick={() => setAddCourseStep(1)}>1. Basic Details</button><button type="button" className={addCourseStep === 2 ? 'is-active' : ''} onClick={() => setAddCourseStep(2)}>2. Modules &amp; Submodules</button><button type="button" className={addCourseStep === 3 ? 'is-active' : ''} onClick={() => setAddCourseStep(3)}>3. Payment Plan</button></div>{error ? <div className="super-admin-course-form-error" role="alert">{error}</div> : null}<form onSubmit={saveCourse}>{addCourseStep === 1 ? <div className="super-admin-course-form-grid"><label className={fieldErrors.courseCode ? 'has-error' : ''}>Course ID *<div className="super-admin-course-id-group"><span>{courseCodeParts(courseForm.courseCode).prefix}</span><input required readOnly value={courseCodeParts(courseForm.courseCode).sequence} /></div><small>Unique identifier used for reports and integrations</small></label><label className={fieldErrors.courseType ? 'has-error' : ''}>Course Type *<input required placeholder="e.g. Fullstack" value={courseForm.courseType} onChange={(event) => { setCourseForm({ ...courseForm, courseType: event.target.value }); setFieldErrors((current) => ({ ...current, courseType: '' })) }} />{fieldErrors.courseType ? <small>{fieldErrors.courseType}</small> : <small>Type a new category or select an existing one</small>}</label><label className={fieldErrors.name ? 'has-error' : ''}>Course Name *<input required placeholder="Enter Course Name" value={courseForm.name} onChange={(event) => { setCourseForm({ ...courseForm, name: event.target.value }); setFieldErrors((current) => ({ ...current, name: '' })) }} />{fieldErrors.name ? <small>{fieldErrors.name}</small> : <small>Required field</small>}</label><label className={fieldErrors.mode ? 'has-error' : ''}>Mode *<div className="super-admin-course-mode-options">{['Online', 'Offline', 'Hybrid'].map((mode) => <button type="button" className={courseForm.mode === mode ? 'is-selected' : ''} onClick={() => { setCourseForm({ ...courseForm, mode }); setFieldErrors((current) => ({ ...current, mode: '' })) }} key={mode}><span>{courseForm.mode === mode ? <Check size={14} /> : null}</span>{mode}</button>)}</div>{fieldErrors.mode ? <small>{fieldErrors.mode}</small> : <small>Online / Offline / Hybrid</small>}</label><label className={fieldErrors.duration ? 'has-error' : ''}>Duration (Months) *<div className="super-admin-course-input-suffix"><input required type="number" min="1" value={courseForm.duration} onChange={(event) => { setCourseForm({ ...courseForm, duration: event.target.value }); setFieldErrors((current) => ({ ...current, duration: '' })) }} /><span>{Number(courseForm.duration) === 1 ? 'month' : 'months'}</span></div>{fieldErrors.duration ? <small>{fieldErrors.duration}</small> : <small>Numbers only</small>}</label><label className={fieldErrors.hours ? 'has-error' : ''}>Hours *<div className="super-admin-course-input-suffix"><input required type="number" min="1" value={courseForm.hours} onChange={(event) => { setCourseForm({ ...courseForm, hours: event.target.value }); setFieldErrors((current) => ({ ...current, hours: '' })) }} /><span>hours</span></div>{fieldErrors.hours ? <small>{fieldErrors.hours}</small> : <small>Numbers only</small>}</label><label className={fieldErrors.actualFees ? 'has-error' : ''}><span>Standard Course Fee * <em className="super-admin-course-info">i</em></span><input required type="number" min="0" value={courseForm.actualFees} onChange={(event) => { setCourseForm({ ...courseForm, actualFees: event.target.value }); setFieldErrors((current) => ({ ...current, actualFees: '' })) }} />{fieldErrors.actualFees ? <small>{fieldErrors.actualFees}</small> : null}</label><label className={fieldErrors.registrationFees ? 'has-error' : ''}>Registration Fee *<input required type="number" min="0" value={courseForm.registrationFees} onChange={(event) => { setCourseForm({ ...courseForm, registrationFees: event.target.value }); setFieldErrors((current) => ({ ...current, registrationFees: '' })) }} />{fieldErrors.registrationFees ? <small>{fieldErrors.registrationFees}</small> : null}</label><label>Default Discount<input type="number" min="0" value={courseForm.discount} onChange={(event) => setCourseForm({ ...courseForm, discount: event.target.value })} /></label><label className={fieldErrors.academicTestCount ? 'has-error' : ''}>Academic Test Count *<input required type="number" min="1" value={courseForm.academicTestCount} onChange={(event) => { setCourseForm({ ...courseForm, academicTestCount: event.target.value }); setFieldErrors((current) => ({ ...current, academicTestCount: '' })) }} />{fieldErrors.academicTestCount ? <small>{fieldErrors.academicTestCount}</small> : null}</label><label>Final Fee<input readOnly value={money(Math.max(Number(courseForm.actualFees || 0) + Number(courseForm.registrationFees || 0) - Number(courseForm.discount || 0), 0))} /></label><label>Status *<select value={courseForm.status} onChange={(event) => setCourseForm({ ...courseForm, status: event.target.value })}><option>Active</option><option>Inactive</option></select></label></div> : null}{addCourseStep === 2 ? <div className="super-admin-course-modules super-admin-course-modules-flow"><div className="super-admin-course-module-flow-header"><div><h3>Modules</h3><span>{courseModules.length} saved</span></div><button type="button" className="super-admin-course-outline-button" onClick={startAddModule}>+ Add Module</button></div>{moduleEditorStage === 'module' ? <div className="super-admin-course-module-editor"><strong>Module {courseModules.length + 1}</strong><label>Module Name *<input autoFocus placeholder="Enter module name" value={moduleNameDraft} onChange={(event) => setModuleNameDraft(event.target.value)} /></label><div className="super-admin-course-editor-actions"><button type="button" onClick={() => setModuleEditorStage('closed')}>Cancel</button><button type="button" onClick={continueModule}>Continue</button></div></div> : null}{moduleEditorStage === 'submodules' ? <div className="super-admin-course-submodule-editor"><div className="super-admin-course-editor-title"><strong>Module: {moduleNameDraft}</strong><span>{activeModuleIndex == null ? 0 : (courseModules[activeModuleIndex]?.submodules || []).length} saved</span></div><label>Add Submodules *<textarea rows="6" placeholder={'HTML Basics\\nCSS Basics\\nJavaScript'} value={submoduleDraft} onChange={(event) => setSubmoduleDraft(event.target.value)} /><small>Enter one submodule per line</small></label><div className="super-admin-course-editor-actions"><button type="button" onClick={() => setModuleEditorStage('module')}>Back</button><button type="button" onClick={addDraftSubmodules}>Add Submodules</button></div>{activeModuleIndex != null && courseModules[activeModuleIndex]?.submodules?.length ? <div className="super-admin-course-saved-list">{courseModules[activeModuleIndex].submodules.map((name) => <span key={name}>Ã¢Å“â€œ {name}</span>)}</div> : null}<button type="button" className="super-admin-course-save-module" onClick={saveModule}>Save Module</button></div> : null}{moduleEditorStage === 'closed' && courseModules.length ? <div className="super-admin-course-module-workspace"><aside className="super-admin-course-module-list-panel"><div className="super-admin-course-panel-heading"><strong>Modules ({courseModules.length})</strong><span>Total: 100.00%</span></div>{courseModules.map((module, index) => <button type="button" className={`super-admin-course-module-list-item${selectedModuleIndex === index ? ' is-selected' : ''}`} key={module.name + index} onClick={() => setSelectedModuleIndex(index)}><span className="super-admin-course-module-number">{index + 1}</span><span><strong>{module.name}</strong><small>{module.submodules.length} submodules</small></span><b>100.00%</b><em onClick={(event) => { event.stopPropagation(); setActiveModuleIndex(index); setModuleNameDraft(module.name); setModuleEditorStage('module') }}>Edit</em></button>)}<div className="super-admin-course-module-total"><strong>Module Total</strong><b>100.00%</b></div></aside><section className="super-admin-course-submodule-panel">{courseModules[selectedModuleIndex] ? <><div className="super-admin-course-panel-heading"><div><small>Module: {courseModules[selectedModuleIndex].name}</small><strong>Submodules ({courseModules[selectedModuleIndex].submodules.length})</strong></div><span>100.00%</span></div><div className="super-admin-course-submodule-list">{courseModules[selectedModuleIndex].submodules.map((name, subIndex) => <div className="super-admin-course-submodule-item" key={name + subIndex}><span className="super-admin-course-module-number">{subIndex + 1}</span><strong>{name}</strong><b>100.00%</b><button type="button" onClick={() => { setActiveModuleIndex(selectedModuleIndex); setModuleNameDraft(courseModules[selectedModuleIndex].name); setModuleEditorStage('submodules') }}>Edit</button><button type="button" onClick={() => setCourseModules((current) => current.map((module, index) => index === selectedModuleIndex ? { ...module, submodules: module.submodules.filter((_, itemIndex) => itemIndex !== subIndex) } : module))}>Delete</button></div>)}</div><button type="button" className="super-admin-course-outline-button" onClick={() => { setActiveModuleIndex(selectedModuleIndex); setModuleNameDraft(courseModules[selectedModuleIndex].name); setModuleEditorStage('submodules') }}>+ Add Submodules</button></> : null}</section></div> : null}</div> : null}{addCourseStep === 3 ? <div className="super-admin-course-payment-form"><label>Final Fee<input readOnly value={money(Math.max(Number(courseForm.actualFees || 0) + Number(courseForm.registrationFees || 0) - Number(courseForm.discount || 0), 0))} /></label><label>Payment Plan Name<input value={paymentPlan.name} onChange={(event) => setPaymentPlan({ ...paymentPlan, name: event.target.value })} /></label><label>Installment Count *<input required type="number" min="1" value={paymentPlan.installmentCount} onChange={(event) => setPaymentPlan({ ...paymentPlan, installmentCount: event.target.value })} /></label><p>Installment amounts will be calculated against the final fee.</p></div> : null}<div className="super-admin-course-form-actions">{addCourseStep > 1 ? <button type="button" onClick={() => setAddCourseStep((step) => step - 1)} disabled={savingCourse}>Back</button> : <button type="button" onClick={() => setIsAddCourseOpen(false)} disabled={savingCourse}>Cancel</button>}{addCourseStep < 3 ? <button type="button" onClick={goToNextCourseStep} disabled={savingCourse}>Next</button> : <button type="submit" disabled={savingCourse}>{savingCourse ? 'Saving...' : 'Save Course'}</button>}</div></form></section></div> : null}
 
+    {isExcelUploadOpen && !selectedBranch ? <div className="super-admin-course-view-backdrop"><section className="super-admin-course-form-modal super-admin-course-branch-picker" role="dialog" aria-modal="true"><button type="button" className="super-admin-course-view-close" onClick={() => setIsExcelUploadOpen(false)}><X size={18} /></button><p>COURSE EXCEL UPLOAD</p><h2>Select Branch</h2><label className="super-admin-course-branch-selector">Branch Name *<select autoFocus value={branchFilter} onChange={(event) => setBranchFilter(event.target.value)}><option value="all">Select branch</option>{branches.filter((branch) => String(branch.status || '').toLowerCase() !== 'inactive').map((branch) => <option key={branch.id || branch.branchId} value={branch.id || branch.branchId}>{branch.branchName || branch.branchId}</option>)}</select></label><div className="super-admin-course-form-actions"><button type="button" onClick={() => setIsExcelUploadOpen(false)}>Cancel</button></div></section></div> : null}
+    {isExcelUploadOpen && selectedBranch ? <CourseExcelUpload autoOpen branchId={selectedBranch.id || selectedBranch.branchId} branchCourses={courses.filter((course) => String(course.branchId || '') === String(selectedBranch.id || selectedBranch.branchId))} onClose={() => setIsExcelUploadOpen(false)} onImported={async () => { const result = await listAllBranchCourses({ allBranches: true, limit: 100 }); setCourses(Array.isArray(result?.data) ? result.data : []) }} /> : null}
   </section>
 }
 

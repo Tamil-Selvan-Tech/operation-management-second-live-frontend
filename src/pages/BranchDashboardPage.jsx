@@ -3000,11 +3000,21 @@ function BranchNotificationGroup({
   processingNotification = { id: '', action: '' },
   showDetails = false,
 }) {
+  const visibleItems = []
+  const seenItems = new Set()
+  for (const item of items || []) {
+    const contentKey = [
+      String(item?.title || '').trim().toLowerCase(),
+    ].join('|')
+    if (seenItems.has(contentKey)) continue
+    seenItems.add(contentKey)
+    visibleItems.push(item)
+  }
   return (
     <section className="notifications-group">
       <p className="notifications-group-label">{label}</p>
       <div className="notifications-group-list">
-        {items.map((item, index) => {
+        {visibleItems.map((item, index) => {
           const Icon = item.icon
           const isCourseEditRequest =
             item.kind === 'branch-course-edit-request' || item.kind === 'course-edit-request'
@@ -6012,6 +6022,7 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     () => {
       const seenCourseEditNotifications = new Set()
       const seenFacultyLoginNotifications = new Set()
+      const seenNotificationContent = new Set()
       const importedCompletedStudentIds = new Set(
         branchStudents
           .filter((student) => isUploadedCompletedStudentReportRecord(student))
@@ -6135,6 +6146,19 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
           const dedupeKey = `${notificationFamily}:${requestId}`
           if (seenCourseEditNotifications.has(dedupeKey)) return false
           seenCourseEditNotifications.add(dedupeKey)
+          return true
+        })
+        .filter((notification) => {
+          // Older notification producers could create the same event more
+          // than once with different database ids. Keep the newest copy while
+          // preserving separate notifications when the content or target
+          // actually differs.
+          const dedupeKey = [
+            String(notification.title || '').trim().toLowerCase(),
+          ].join('|')
+          if (!dedupeKey.replace(/\|/g, '')) return true
+          if (seenNotificationContent.has(dedupeKey)) return false
+          seenNotificationContent.add(dedupeKey)
           return true
         })
         .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime())

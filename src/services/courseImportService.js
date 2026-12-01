@@ -8,11 +8,12 @@ export function validateCourseFile(file) {
   if (file.type && !['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream', 'application/zip', 'application/x-zip-compressed'].includes(file.type)) return 'Choose a valid Excel .xlsx workbook.'
   return ''
 }
-function form(file, previewHash, edits) {
+function form(file, previewHash, edits, branchId) {
   const body = new FormData()
   body.append('file', file)
   if (previewHash) body.append('previewHash', previewHash)
   if (edits && Object.keys(edits).length) body.append('edits', JSON.stringify(edits))
+  if (branchId) body.append('branchId', branchId)
   return body
 }
 async function download(path, options, fallback) {
@@ -31,12 +32,12 @@ async function download(path, options, fallback) {
 }
 export const downloadCourseTemplate = () => download('/branch-courses/import/template', {}, 'course-upload-template.xlsx')
 export const downloadCourseErrors = (file, edits) => download('/branch-courses/import/error-report', { method: 'POST', body: form(file, undefined, edits) }, 'course-import-errors.xlsx')
-export async function previewCourseWorkbook(file, edits) {
-  const result = await request('/branch-courses/import/preview', { method: 'POST', body: form(file, undefined, edits) })
+export async function previewCourseWorkbook(file, edits, branchId) {
+  const result = await request('/branch-courses/import/preview', { method: 'POST', body: form(file, undefined, edits, branchId) })
   return result.data
 }
-export async function queueCourseImportWorkbook(file, previewHash, edits) {
-  const result = await request('/branch-courses/import/jobs', { method: 'POST', body: form(file, previewHash, edits), timeoutMs: 300000 })
+export async function queueCourseImportWorkbook(file, previewHash, edits, branchId) {
+  const result = await request('/branch-courses/import/jobs', { method: 'POST', body: form(file, previewHash, edits, branchId), timeoutMs: 300000 })
   return result.data
 }
 export async function getCourseImportJob(jobId) {

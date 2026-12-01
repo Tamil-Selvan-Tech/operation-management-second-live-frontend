@@ -911,6 +911,13 @@ body[data-completed-upload-invalid-fields~="studentStatus"] [data-edit-field="st
   user-select: none;
 }
 
+.super-admin-shell:has(.completed-upload-confirm-backdrop) .super-admin-sidebar,
+.super-admin-shell:has(.completed-upload-confirm-backdrop) .super-admin-topbar {
+  filter: blur(6px);
+  pointer-events: none;
+  user-select: none;
+}
+
 .completed-upload-page {
   min-height: calc(100vh - 118px);
 }
@@ -1575,3 +1582,5 @@ body[data-completed-upload-invalid-fields~="studentStatus"] [data-edit-field="st
   overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
 }
+.completed-upload-branch-select { display:grid; width:min(360px, 100%); gap:7px; margin:0 0 18px; color:#475569; font-size:.78rem; font-weight:800; }
+.completed-upload-branch-select select { min-height:42px; padding:0 12px; border:1px solid #cbd5e1; border-radius:9px; background:#fff; color:#334155; font:inherit; }
