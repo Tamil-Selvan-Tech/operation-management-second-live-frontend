@@ -66,6 +66,7 @@ import { SuperAdminInstituteLeavePanel } from '../components/SuperAdminInstitute
 import SuperAdminSalesAdminLeavePage from './SuperAdminSalesAdminLeavePage'
 import SuperAdminPaymentsPage from './SuperAdminPaymentsPage'
 import SuperAdminCoursesPage from './SuperAdminCoursesPage'
+import SuperAdminAcademicTestReportPage from './SuperAdminAcademicTestReportPage'
 import { CompletedStudentsPage } from './CompletedStudentsPage'
 import { loadBranchStudents } from '../lib/branchStudentStore'
 import { loadBranchPaymentHistoryEntries } from '../lib/branchPaymentHistoryStore'
@@ -3327,6 +3328,8 @@ const filteredBranches = useMemo(() => {
               <SuperAdminPaymentsPage students={allBranchStudents} branches={globalBranchFilterOptions} />
             ) : activeSection === 'completed-students' ? (
               <CompletedStudentsPage allBranches branches={globalBranchFilterOptions} completedStudents={[]} completedStudentsLoading={false} />
+            ) : activeSection === 'exams-results' ? (
+              <SuperAdminAcademicTestReportPage />
             ) : activeSection === 'course-management' ? (
               <SuperAdminCoursesPage branches={globalBranchFilterOptions} onManageBranch={(branch) => { setEmbeddedBranch(branch); setImpersonateBranchId(branch.id || branch.branchId || null) }} />
             ) : activeSection === 'sales-admin' && ['leads', 'admissions'].includes(new URLSearchParams(location.search).get('view')) ? (
