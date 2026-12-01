@@ -34,3 +34,10 @@
 .super-admin-course-branch-selector { display: flex; flex-direction: column; gap: 7px; margin: 0 0 18px; font-weight: 700; color: #183b66; }
 .super-admin-course-branch-selector select { width: 50%; max-width: 420px; min-height: 48px; padding: 0 13px; border: 1px solid #c9d9ee; border-radius: 10px; background: #fff; color: #1e3b5d; font: inherit; }
 @media (max-width: 700px) { .super-admin-course-branch-selector select { width: 100%; max-width: none; } }
+.super-admin-course-drawer-edit-button { border: 1px solid #2563eb; border-radius: 9px; padding: 9px 13px; background: #fff; color: #2563eb; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.super-admin-course-drawer-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: start; }
+.super-admin-course-drawer-header > div:first-child { grid-row: 1 / span 2; min-width: 0; }
+.super-admin-course-drawer-header .super-admin-course-drawer-status { grid-column: 2; grid-row: 1; margin: 0 52px 8px 0; }
+.super-admin-course-drawer-header .super-admin-course-drawer-edit-button { grid-column: 2; grid-row: 2; margin-right: 52px; }
+.super-admin-course-drawer-tabs button { white-space: nowrap; }
+.super-admin-course-drawer-module-arrow, .super-admin-course-drawer-plan-arrow { font-family: Arial, sans-serif; font-weight: 700; line-height: 1; }
