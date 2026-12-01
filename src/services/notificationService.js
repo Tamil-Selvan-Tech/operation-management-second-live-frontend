@@ -39,6 +39,57 @@ export function filterNotificationsForDisplay(items, now = new Date()) {
   return (items || []).filter((item) => isNotificationAvailable(item, now))
 }
 
+function notificationDedupeKey(notification = {}) {
+  const kind = String(notification.kind || '').trim().toUpperCase()
+  const requestDescription = String(notification.requestDescription || '').trim()
+
+  // A monthly report is generated for each Sales Admin, but the Super Admin
+  // notification feed should announce that report only once.
+  if (kind === 'SALES_CRM_MONTHLY_REPORT') {
+    // The backend appends a branch id to this marker for branch-scoped
+    // recipients: SALES_CRM_MONTHLY_REPORT:YYYY-MM:<branchId>. Ignore that
+    // recipient-specific suffix when deduplicating the Super Admin feed.
+    const reportMarker = requestDescription.match(/^(SALES_CRM_MONTHLY_REPORT:\d{4}-\d{2})/i)?.[1]
+    const title = String(notification.title || '').trim().toLowerCase()
+    const reportTitle = title.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{4})\b/)
+    const titleMarker = reportTitle ? `${reportTitle[1]}-${reportTitle[2]}` : title
+    return `${kind}:${(reportMarker || titleMarker || requestDescription || 'monthly-report').toUpperCase()}`
+  }
+
+  return [
+    kind,
+    String(notification.title || '').trim().toLowerCase(),
+    String(notification.message || '').trim().toLowerCase(),
+    requestDescription.toLowerCase(),
+    String(notification.targetBranchId || '').trim(),
+    String(notification.targetUserId || '').trim(),
+  ].join('|')
+}
+
+export function dedupeNotifications(items = []) {
+  const unique = new Map()
+
+  for (const item of Array.isArray(items) ? items : []) {
+    const key = notificationDedupeKey(item)
+    const current = unique.get(key)
+    if (!current) {
+      unique.set(key, item)
+      continue
+    }
+
+    // Keep the newest record, while retaining unread state if either copy is
+    // unread so a duplicate cannot make the notification appear acknowledged.
+    const currentTime = new Date(current.createdAt).getTime()
+    const itemTime = new Date(item.createdAt).getTime()
+    const newest = Number.isFinite(itemTime) && (!Number.isFinite(currentTime) || itemTime > currentTime)
+      ? item
+      : current
+    unique.set(key, { ...newest, read: Boolean(current.read && item.read) })
+  }
+
+  return [...unique.values()]
+}
+
 // Support both flat and paginated notification responses used by the API.
 export function unwrapNotifications(response) {
   const candidates = [

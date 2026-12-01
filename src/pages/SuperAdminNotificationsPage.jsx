@@ -27,7 +27,7 @@ import { useAuth } from '../auth/useAuth'
 import { SearchBar } from '../components/SearchBar'
 import { request } from '../services/apiClient'
 import { listBranches } from '../services/branchService'
-import { unwrapNotifications } from '../services/notificationService'
+import { dedupeNotifications, unwrapNotifications } from '../services/notificationService'
 import {
   markNotificationsAsRead,
   mergeNotificationsWithStoredState,
@@ -326,13 +326,19 @@ export function SuperAdminNotificationsPage() {
 
   const profileEmail = user?.email || 'superadmin.manager@cispro.com'
   const visibleNotifications = useMemo(
-    () =>
-      notifications.filter(
+    () => {
+      const filteredNotifications = notifications.filter(
         (notification) =>
           !['faculty-login', 'branch-faculty-login'].includes(String(notification.kind || '').trim().toLowerCase()) &&
           !isBranchCourseEditNotification(notification) &&
           !isCourseAssignedNotification(notification),
-      ),
+      )
+
+      // Keep this guard at the final render boundary as well. It protects the
+      // page from duplicate API rows, stale localStorage records, and refresh
+      // races that may otherwise reintroduce the same monthly report.
+      return dedupeNotifications(filteredNotifications)
+    },
     [notifications],
   )
   const monthFilterOptions = useMemo(() => {
@@ -360,7 +366,9 @@ export function SuperAdminNotificationsPage() {
 
       const { data } = unwrapNotifications(response)
 
-      const mergedNotifications = mergeNotificationsWithStoredState(data.map(normalizeNotificationItem))
+      const mergedNotifications = mergeNotificationsWithStoredState(
+        dedupeNotifications(data.map(normalizeNotificationItem)),
+      )
       saveNotifications(mergedNotifications, { emit: false })
       setNotifications(mergedNotifications)
     } catch {

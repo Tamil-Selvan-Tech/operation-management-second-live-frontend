@@ -494,7 +494,14 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
     const titleBlock = create('div')
     titleBlock.append(create('p', '', 'COURSE DETAILS'), create('h2', '', viewCourse.name || '-'), create('span', '', viewCourse.courseCode || '-'), create('small', 'super-admin-course-drawer-branch-name', `Branch: ${branchName}`))
     const status = create('span', `super-admin-course-drawer-status is-${String(viewCourse.status || 'ACTIVE').toLowerCase()}`, `• ${viewCourse.status || 'ACTIVE'}`)
-    header.append(titleBlock, status)
+    const editButton = create('button', 'super-admin-course-drawer-edit-button', 'Edit Course')
+    editButton.type = 'button'
+    editButton.addEventListener('click', (event) => {
+      event.stopPropagation()
+      setViewCourse(null)
+      openEditCourse(viewCourse)
+    })
+    header.append(titleBlock, status, editButton)
     modal.append(close, header)
 
     const tabs = create('nav', 'super-admin-course-drawer-tabs')
