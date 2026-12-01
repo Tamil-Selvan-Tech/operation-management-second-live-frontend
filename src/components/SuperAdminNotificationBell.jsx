@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 
 import { request } from '../services/apiClient'
-import { getNotifications, unwrapNotifications } from '../services/notificationService'
+import { dedupeNotifications, getNotifications, unwrapNotifications } from '../services/notificationService'
 
 function formatNotificationTime(createdAt) {
   const date = new Date(createdAt)
@@ -108,7 +108,7 @@ export function SuperAdminNotificationBell({
     try {
       const response = await getNotifications({ limit: 20, page: 1 })
       const { data } = unwrapNotifications(response)
-      setNotifications(data.map((notification) => {
+      setNotifications(dedupeNotifications(data).map((notification) => {
         const normalized = normalizeBellNotification(notification)
         return {
           ...normalized,
