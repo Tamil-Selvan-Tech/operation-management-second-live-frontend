@@ -54,3 +54,5 @@
 .branch-monthly-report-loading-card strong { font-size: 1rem; }
 .branch-monthly-report-loading-card span { color: #64748b; font-size: .82rem; line-height: 1.45; }
 .branch-monthly-report-modal { position: relative; }
+.branch-monthly-report-branch-field { display:grid; width:min(360px, 100%); gap:7px; margin-bottom:18px; color:#475569; font-size:.78rem; font-weight:800; }
+.branch-monthly-report-branch-field select { min-height:42px; padding:0 12px; border:1px solid #cbd5e1; border-radius:9px; background:#fff; color:#334155; font:inherit; }

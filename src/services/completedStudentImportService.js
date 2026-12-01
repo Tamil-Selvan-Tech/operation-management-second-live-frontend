@@ -17,16 +17,18 @@ function downloadBlob(blob, fileName) {
 
 function delay(ms) { return new Promise((resolve) => window.setTimeout(resolve, ms)) }
 
-export async function downloadCompletedStudentTemplate() {
-  const response = await requestBlob('/reports/completed-student-import/template', { method: 'GET' })
+export async function downloadCompletedStudentTemplate(branchId = '') {
+  const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''
+  const response = await requestBlob(`/reports/completed-student-import/template${query}`, { method: 'GET' })
   if (!response?.blob) throw new Error('Unable to download the template right now.')
   downloadBlob(response.blob, response.fileName || 'completed-student-upload-template.xlsx')
   return response
 }
 
-export async function previewCompletedStudentImport(file) {
+export async function previewCompletedStudentImport(file, options = {}) {
   const body = new FormData()
   body.append('file', file)
+  if (options.branchId) body.append('branchId', options.branchId)
   return request('/reports/completed-student-import/preview', { method: 'POST', body, timeoutMs: COMPLETED_IMPORT_TIMEOUT_MS })
 }
 
@@ -36,6 +38,7 @@ export async function createCompletedStudentImportJob(rows, options = {}) {
     body: JSON.stringify({
       rows,
       fileName: options.fileName || null,
+      branchId: options.branchId || '',
       skippedRows: Number(options.skippedRows || 0),
       allowMissingContact: options.allowMissingContact === true,
     }),
@@ -43,12 +46,14 @@ export async function createCompletedStudentImportJob(rows, options = {}) {
   })
 }
 
-export async function getCompletedStudentImportJob(jobId) {
-  return request(`/reports/completed-student-import/jobs/${encodeURIComponent(jobId)}`, { method: 'GET' })
+export async function getCompletedStudentImportJob(jobId, branchId = '') {
+  const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''
+  return request(`/reports/completed-student-import/jobs/${encodeURIComponent(jobId)}${query}`, { method: 'GET' })
 }
 
-export async function listCompletedStudentImportJobs() {
-  return request('/reports/completed-student-import/jobs/active', { method: 'GET' })
+export async function listCompletedStudentImportJobs(branchId = '') {
+  const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''
+  return request(`/reports/completed-student-import/jobs/active${query}`, { method: 'GET' })
 }
 
 export async function cancelCompletedStudentImportJob(jobId) {
@@ -83,7 +88,7 @@ export async function importCompletedStudents(rows, options = {}) {
   let consecutiveErrors = 0
   while (true) {
     try {
-      const response = await getCompletedStudentImportJob(jobId)
+      const response = await getCompletedStudentImportJob(jobId, options.branchId || '')
       const status = response?.data || response || {}
       consecutiveErrors = 0
       options.onChunkComplete?.(status.processedRows || 0, status.totalRows || rows.length, status)
@@ -111,7 +116,7 @@ export async function importCompletedStudents(rows, options = {}) {
   }
 }
 export async function revalidateCompletedStudentImport(rows, options = {}) {
-  return request('/reports/completed-student-import/import', { method: 'POST', body: JSON.stringify({ rows, dryRun: true, allowMissingContact: options.allowMissingContact === true }), timeoutMs: COMPLETED_IMPORT_TIMEOUT_MS })
+  return request('/reports/completed-student-import/import', { method: 'POST', body: JSON.stringify({ rows, branchId: options.branchId || '', dryRun: true, allowMissingContact: options.allowMissingContact === true }), timeoutMs: COMPLETED_IMPORT_TIMEOUT_MS })
 }
 
 export async function downloadCompletedStudentFailedRows(rows) {
@@ -124,8 +129,9 @@ export async function downloadCompletedStudentFailedRows(rows) {
   return response
 }
 
-export async function downloadCompletedStudentImportJobFailedRows(jobId) {
-  const response = await requestBlob(`/reports/completed-student-import/jobs/${encodeURIComponent(jobId)}/failed-rows`, { method: 'GET' })
+export async function downloadCompletedStudentImportJobFailedRows(jobId, branchId = '') {
+  const query = branchId ? `?branchId=${encodeURIComponent(branchId)}` : ''
+  const response = await requestBlob(`/reports/completed-student-import/jobs/${encodeURIComponent(jobId)}/failed-rows${query}`, { method: 'GET' })
   if (!response?.blob) throw new Error('Unable to download the failed rows right now.')
   downloadBlob(response.blob, response.fileName || 'completed-student-import-failed-rows.xlsx')
   return response
