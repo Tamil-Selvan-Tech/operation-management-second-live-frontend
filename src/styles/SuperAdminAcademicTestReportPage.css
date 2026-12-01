@@ -19,6 +19,11 @@
 .super-admin-academic-report td { color:#42617f; font-size:14px; }
 .super-admin-academic-report td small { display:block; margin-top:4px; color:#8aa0b8; font-size:12px; font-weight:500; }
 .super-admin-academic-report tbody tr:hover { background:#f8fbff; }
+.super-admin-academic-report-skeleton-row:hover { background:#fff !important; }
+.super-admin-academic-report-skeleton-row td span { display:block; width:78%; height:13px; border-radius:5px; background:linear-gradient(90deg, #edf3fa 20%, #dbe8f6 45%, #edf3fa 70%); background-size:220% 100%; animation:super-admin-academic-skeleton 1.25s ease-in-out infinite; }
+.super-admin-academic-report-skeleton-row td:first-child span { width:85%; }
+.super-admin-academic-report-skeleton-row td:nth-child(5) span { width:92%; }
+@keyframes super-admin-academic-skeleton { 0% { background-position:120% 0; } 100% { background-position:-120% 0; } }
 .super-admin-academic-result, .super-admin-academic-status { display:inline-flex; padding:5px 10px; border-radius:999px; font-size:12px; font-weight:800; }
 .super-admin-academic-result.pass, .super-admin-academic-status.completed { background:#dcfce7; color:#15803d; }
 .super-admin-academic-result.fail { background:#fee2e2; color:#b91c1c; }
