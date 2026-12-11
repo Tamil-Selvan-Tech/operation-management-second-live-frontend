@@ -7687,10 +7687,10 @@ const nextName = trimmedValue
                     <div className="faculty-students-flow-stage">
                       {facultyCourseRows.length ? (
                         <div className="branch-dashboard-table-shell faculty-students-table-shell faculty-students-flow-shell faculty-students-courses-shell">
-                          <table className="branch-dashboard-table">
+                          <table className="branch-dashboard-table faculty-students-courses-table">
                             <thead>
                               <tr>
-                                <th style={{ width: '72px' }}>S.No</th>
+                                <th>S.No</th>
                                 <th>Course Code</th>
                                 <th>Course Name</th>
                                 <th>Total Batches</th>

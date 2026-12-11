@@ -2077,6 +2077,28 @@
   gap: 8px;
 }
 
+/* Keep the notifications controls compact without making them feel crowded. */
+.faculty-notifications-page {
+  gap: 0;
+}
+
+.faculty-notifications-page-header {
+  margin-bottom: 14px;
+}
+
+.faculty-notification-date-toolbar,
+.faculty-notification-toolbar-row {
+  margin: 0 0 14px;
+}
+
+.faculty-notification-toolbar-row {
+  margin-bottom: 16px;
+}
+
+.faculty-notifications-feed {
+  margin-top: 0;
+}
+
 .faculty-notification-search {
   min-width: 0;
   width: auto;

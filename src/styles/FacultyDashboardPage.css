@@ -1234,6 +1234,72 @@ body.faculty-notification-menu-open .super-admin-content {
   white-space: nowrap;
 }
 
+/* Keep the Active Students course table inside the dashboard content width. */
+.super-admin-page .faculty-students-courses-shell {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.super-admin-page .faculty-students-courses-table {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.super-admin-page .faculty-students-courses-table th,
+.super-admin-page .faculty-students-courses-table td {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 0;
+  padding: 12px 10px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  vertical-align: middle;
+}
+
+.super-admin-page .faculty-students-courses-table th:nth-child(1),
+.super-admin-page .faculty-students-courses-table td:nth-child(1) { width: 9%; text-align: center; }
+.super-admin-page .faculty-students-courses-table th:nth-child(2),
+.super-admin-page .faculty-students-courses-table td:nth-child(2) { width: 19%; }
+.super-admin-page .faculty-students-courses-table th:nth-child(3),
+.super-admin-page .faculty-students-courses-table td:nth-child(3) { width: 31%; }
+.super-admin-page .faculty-students-courses-table th:nth-child(4),
+.super-admin-page .faculty-students-courses-table td:nth-child(4) { width: 19%; text-align: center; }
+.super-admin-page .faculty-students-courses-table th:nth-child(5),
+.super-admin-page .faculty-students-courses-table td:nth-child(5) {
+  width: 22%;
+  text-align: center;
+}
+
+.super-admin-page .faculty-students-courses-table td:nth-child(2) strong {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.super-admin-page .faculty-students-courses-table .faculty-students-flow-action-btn {
+  width: min(100%, 150px);
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .super-admin-page .faculty-students-courses-table th,
+  .super-admin-page .faculty-students-courses-table td {
+    padding-inline: 6px;
+    font-size: 0.75rem;
+  }
+
+  .super-admin-page .faculty-students-courses-table .faculty-students-flow-action-btn {
+    font-size: 0.7rem;
+  }
+}
+
 .super-admin-page .faculty-students-batches-shell .branch-dashboard-table {
   table-layout: fixed;
 }

@@ -104,3 +104,43 @@ body:has(.faculty-calendar-modal-backdrop) .super-admin-sidebar{display:block;fi
   box-sizing: border-box;
   pointer-events: auto;
 }
+
+/* Calendar details close only through the X button, never by clicking the backdrop. */
+.faculty-calendar-modal-backdrop {
+  pointer-events: none;
+}
+
+.faculty-calendar-modal {
+  width: min(520px, 100%);
+  padding: 34px 30px 30px;
+  border-left: 1px solid #dbe7f5;
+  box-shadow: -18px 0 45px rgba(15, 23, 42, 0.16);
+}
+
+.faculty-calendar-modal h2 {
+  margin-top: 8px;
+  padding-right: 38px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.faculty-calendar-modal-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.faculty-calendar-modal-close:hover,
+.faculty-calendar-modal-close:focus-visible {
+  background: #eef4ff;
+  color: #2563eb;
+  outline: none;
+}
+
+@media (max-width: 600px) {
+  .faculty-calendar-modal {
+    padding: 26px 18px 22px;
+    border-left: 0;
+  }
+}

@@ -7345,6 +7345,50 @@ body.super-admin-sidebar-open {
   .super-admin-student-management-panel .super-admin-global-status { padding: 4px 5px; font-size: 9px; white-space: normal; }
 }
 
+/* Show complete student-management values instead of truncating them. */
+.super-admin-student-management-panel .super-admin-global-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(1),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(1) { width: 7%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(2),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(2) { width: 15%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(3),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(3) { width: 18%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(4),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(4) { width: 18%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(5),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(5) { width: 16%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(6),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(6) { width: 16%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(7),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(7) { width: 10%; }
+
+.super-admin-student-management-panel .super-admin-global-table td strong,
+.super-admin-student-management-panel .super-admin-student-course-list > span,
+.super-admin-student-management-panel .super-admin-student-course-list strong,
+.super-admin-student-management-panel .super-admin-student-branch-cell,
+.super-admin-student-management-panel .super-admin-student-branch-cell strong {
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.super-admin-student-management-panel .super-admin-student-course-list {
+  gap: 7px;
+}
+
+.super-admin-student-management-panel .super-admin-global-status {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+
 .super-admin-discontinuation-actions { align-items: center; flex-wrap: wrap; }
 .super-admin-discontinuation-actions .super-admin-student-search { display: inline-flex; align-items: center; gap: 8px; width: min(290px, 34vw); min-height: 42px; box-sizing: border-box; padding: 0 12px; border: 1px solid #cbd9ea; border-radius: 10px; background: #fff; }
 .super-admin-discontinuation-actions .super-admin-student-search svg { flex: 0 0 auto; color: #7890ad; }
