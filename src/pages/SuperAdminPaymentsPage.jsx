@@ -36,7 +36,7 @@ function amountInWords(value) {
   return `Rupees ${parts.join(' ')} Only`
 }
 
-function downloadPaymentReceipt(payment = {}, row = {}) {
+async function downloadPaymentReceipt(payment = {}, row = {}) {
   const amount = amountOf(payment)
   const branch = row.student.branchRecord || row.student.branch || {}
   const paymentDate = payment.paymentDate || payment.date || payment.createdAt
@@ -87,7 +87,8 @@ function downloadPaymentReceipt(payment = {}, row = {}) {
   receiptElement.style.zIndex = '-1'
   receiptElement.style.background = '#fff'
   document.body.appendChild(receiptElement)
-  html2pdf()
+  try {
+    await html2pdf()
     .set({
       margin: 0,
       filename: `Payment_Receipt_${String(receiptNumber).replace(/[^a-z0-9_-]/gi, '-')}.pdf`,
@@ -96,13 +97,22 @@ function downloadPaymentReceipt(payment = {}, row = {}) {
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
     })
     .from(receiptElement.querySelector('.receipt-page'))
-    .save()
-    .finally(() => receiptElement.remove())
+      .save()
+  } finally {
+    receiptElement.remove()
+  }
+}
+
+function PaymentModalSkeleton({ rows = 3 }) {
+  return <div className="super-admin-payment-modal-skeleton" aria-label="Loading payment details"><div className="super-admin-payment-skeleton-summary"><span /><span /><span /></div>{Array.from({ length: rows }, (_, index) => <div className="super-admin-payment-skeleton-row" key={index}><span /><span /><span /><span /></div>)}</div>
 }
 
 function PaymentDetailsModal({ row, mode, onClose }) {
   const [ledger, setLedger] = useState(null)
   const [loading, setLoading] = useState(mode === 'ledger')
+  const [historyLoading, setHistoryLoading] = useState(mode === 'view')
+  const [isDownloading, setIsDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState('')
 
   useEffect(() => {
     if (mode !== 'ledger') return undefined
@@ -113,6 +123,12 @@ function PaymentDetailsModal({ row, mode, onClose }) {
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [mode, row.student.id])
+
+  useEffect(() => {
+    if (mode !== 'view') return undefined
+    const timer = window.setTimeout(() => setHistoryLoading(false), 0)
+    return () => window.clearTimeout(timer)
+  }, [mode, row.id])
 
   const payments = row.payments
   const installments = Array.isArray(row.student.installmentSchedule) ? row.student.installmentSchedule : []
@@ -152,7 +168,12 @@ function PaymentDetailsModal({ row, mode, onClose }) {
   const ledgerCredit = entries.reduce((sum, entry) => sum + Number(entry.credit || 0), 0) || row.paid
   const ledgerBalance = Math.max(ledgerDebit - ledgerCredit, 0)
   const paymentStatus = row.balance <= 0 ? 'Fully Paid' : row.paid > 0 ? 'Partially Paid' : 'Pending'
-  const handleDownloadReceipt = (payment = row.payment || payments[0]) => downloadPaymentReceipt(payment, row)
+  const handleDownloadReceipt = async (payment = row.payment || payments[0]) => {
+    if (isDownloading || !payment) return
+    setIsDownloading(true)
+    setDownloadError('')
+    try { await downloadPaymentReceipt(payment, row) } catch { setDownloadError('Unable to download the receipt. Please try again.') } finally { setIsDownloading(false) }
+  }
 
   return (
     <div className="super-admin-payment-modal-backdrop" role="presentation">
@@ -167,12 +188,12 @@ function PaymentDetailsModal({ row, mode, onClose }) {
             </div>
           </div>
           <div className="super-admin-payment-modal-header-actions">
-            {mode === 'view' ? <><span className={`super-admin-payment-status-badge is-${paymentStatus === 'Fully Paid' ? 'paid' : paymentStatus === 'Partially Paid' ? 'partial' : 'pending'}`}>{paymentStatus}</span><button type="button" className="super-admin-payment-download-button" onClick={() => handleDownloadReceipt()}><Download size={16} />Download Receipt</button></> : null}
-            <button type="button" className="super-admin-payment-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
+            {mode === 'view' ? <><span className={`super-admin-payment-status-badge is-${paymentStatus === 'Fully Paid' ? 'paid' : paymentStatus === 'Partially Paid' ? 'partial' : 'pending'}`}>{paymentStatus}</span><button type="button" className="super-admin-payment-download-button" onClick={() => handleDownloadReceipt()} disabled={isDownloading}>{isDownloading ? 'Downloading...' : <><Download size={16} />Download Receipt</>}</button></> : null}
+            <button type="button" className="super-admin-payment-close" onClick={onClose} aria-label="Close" disabled={isDownloading}><X size={18} /></button>
           </div>
         </header>
 
-        {loading ? <p className="super-admin-payment-modal-state">Loading ledger...</p> : (
+        {loading || historyLoading ? <PaymentModalSkeleton rows={mode === 'ledger' ? 5 : 3} /> : (
           <>
             {mode === 'ledger' ? (
               <div className="super-admin-ledger-summary">
@@ -224,7 +245,7 @@ function PaymentDetailsModal({ row, mode, onClose }) {
                           <td><strong>{money(amountOf(payment))}</strong></td>
                           <td>{payment.paymentMode || payment.mode || payment.paymentMethod || '-'}</td>
                           <td>{payment.installmentNumber || payment.installmentNo || payment.installment || '-'}</td>
-                          <td><button type="button" className="super-admin-payment-receipt-link" onClick={() => handleDownloadReceipt(payment)}><Download size={14} />Download</button></td>
+                          <td><button type="button" className="super-admin-payment-receipt-link" onClick={() => handleDownloadReceipt(payment)} disabled={isDownloading}>{isDownloading ? 'Downloading...' : <><Download size={14} />Download</>}</button></td>
                           <td><span className="super-admin-payment-status-badge is-paid">Paid</span></td>
                         </tr>
                       )) : <tr><td colSpan="7">No payment history found.</td></tr>}
@@ -251,12 +272,13 @@ function PaymentDetailsModal({ row, mode, onClose }) {
             )}
           </>
         )}
+        {downloadError ? <p className="super-admin-payment-download-error" role="alert">{downloadError}</p> : null}
       </section>
     </div>
   )
 }
 
-export default function SuperAdminPaymentsPage({ students = [], branches = [] }) {
+export default function SuperAdminPaymentsPage({ students = [], branches = [], studentsLoading = false }) {
   const [branchFilter, setBranchFilter] = useState('all'); const [search, setSearch] = useState(''); const [statusFilter, setStatusFilter] = useState('all'); const [showHistory, setShowHistory] = useState(false); const [historySearch, setHistorySearch] = useState(''); const [paymentMode, setPaymentMode] = useState('all'); const [historyPeriod] = useState('all'); const [mainPage, setMainPage] = useState(1); const [historyPage, setHistoryPage] = useState(1); const [selectedPayment, setSelectedPayment] = useState(null); const [openActionMenu, setOpenActionMenu] = useState(null)
   useEffect(() => {
     if (!openActionMenu) return undefined
@@ -270,6 +292,7 @@ export default function SuperAdminPaymentsPage({ students = [], branches = [] })
   const filteredRows = useMemo(() => paymentRows.filter((row) => { const query = search.toLowerCase().trim(); return (branchFilter === 'all' || String(row.branchId) === String(branchFilter)) && (statusFilter === 'all' || (statusFilter === 'paid' ? row.balance <= 0 : row.balance > 0)) && (!query || [row.studentName, row.studentId, row.course, row.branchName].some((value) => String(value).toLowerCase().includes(query))) }), [branchFilter, paymentRows, search, statusFilter])
   const historyRows = useMemo(() => paymentRows.flatMap((row) => row.payments.map((payment, index) => ({ ...row, payment, id: payment.id || `${row.studentId}-${index}`, date: payment.paymentDate || payment.createdAt }))).filter((row) => { const query = historySearch.toLowerCase().trim(); const date = row.date ? new Date(row.date) : null; const today = new Date(); today.setHours(0, 0, 0, 0); return (!query || [row.studentName, row.studentId, row.course, row.branchName].some((value) => String(value).toLowerCase().includes(query))) && (paymentMode === 'all' || String(row.payment.paymentMode || row.payment.paymentMethod || '').toLowerCase() === paymentMode.toLowerCase()) && (historyPeriod === 'all' || (date && (historyPeriod === 'today' ? date.toDateString() === today.toDateString() : date >= new Date(today.getTime() - 6 * 86400000)))) }).sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)), [historyPeriod, historySearch, paymentMode, paymentRows])
   const modes = [...new Set(historyRows.map((row) => row.payment.paymentMode || row.payment.paymentMethod).filter(Boolean))]; const size = 5; const mainPages = Math.max(1, Math.ceil(filteredRows.length / size)); const historyPages = Math.max(1, Math.ceil(historyRows.length / size)); const visibleRows = filteredRows.slice((Math.min(mainPage, mainPages) - 1) * size, Math.min(mainPage, mainPages) * size); const visibleHistory = historyRows.slice((Math.min(historyPage, historyPages) - 1) * size, Math.min(historyPage, historyPages) * size)
+  if (studentsLoading) return <section className="super-admin-payments-page"><header className="super-admin-payments-header"><div><p>PAYMENTS</p><h1>Payments</h1><span>Loading payment data...</span></div></header><div className="super-admin-payments-loading" role="status"><span className="super-admin-payments-spinner" />Loading payment data...</div></section>
   if (showHistory) return <section className="super-admin-payments-page"><header className="super-admin-payments-header"><div><p>PAYMENTS</p><h1>Payment History</h1><span>View and manage all payment transactions across branches.</span></div><button type="button" className="super-admin-payments-ghost" onClick={() => setShowHistory(false)}><ArrowLeft size={16} />Back to Payments</button></header><div className="super-admin-payments-filters"><input value={historySearch} onChange={(event) => { setHistorySearch(event.target.value); setHistoryPage(1) }} placeholder="Search student, ID or course" /><select value={branchFilter} onChange={(event) => { setBranchFilter(event.target.value); setHistoryPage(1) }}><option value="all">All branches</option>{branches.map((branch) => <option key={branch.id || branch.branchId} value={branch.id || branch.branchId}>{branch.branchName || branch.branchId}</option>)}</select><select value={paymentMode} onChange={(event) => { setPaymentMode(event.target.value); setHistoryPage(1) }}><option value="all">All Payment Modes</option>{modes.map((mode) => <option key={mode} value={mode}>{mode}</option>)}</select></div><div className="super-admin-payments-table-wrap"><table><thead><tr><th>Student ID</th><th>Student</th><th>Branch</th><th>Course</th><th>Amount</th><th>Payment Mode</th><th>Payment Date</th><th>Action</th></tr></thead><tbody>{visibleHistory.length ? visibleHistory.map((row) => <tr key={row.id} className="super-admin-payment-history-row" onClick={() => { setSelectedPayment({ row, mode: 'view' }); setOpenActionMenu(null) }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedPayment({ row, mode: 'view' }); setOpenActionMenu(null) } }} role="button" tabIndex={0}><td>{row.studentId}</td><td><strong>{row.studentName}</strong></td><td>{row.branchName}</td><td>{row.course}</td><td>{money(amountOf(row.payment))}</td><td>{row.payment.paymentMode || row.payment.paymentMethod || '-'}</td><td>{dateLabel(row.date)}</td><td className="super-admin-payment-action-cell"><button type="button" className="super-admin-payment-more-button" aria-label="Open payment actions" aria-expanded={openActionMenu === row.id} onClick={(event) => { event.stopPropagation(); setOpenActionMenu((current) => current === row.id ? null : row.id) }}><MoreVertical size={19} /></button><div className={`super-admin-payment-action-menu${openActionMenu === row.id ? ' is-open' : ''}`}><button type="button" onClick={(event) => { event.stopPropagation(); setSelectedPayment({ row, mode: 'view' }); setOpenActionMenu(null) }}>View</button><button type="button" onClick={(event) => { event.stopPropagation(); setSelectedPayment({ row, mode: 'ledger' }); setOpenActionMenu(null) }}>View Ledger</button></div></td></tr>) : <tr><td colSpan="8" className="super-admin-payments-empty">No payment history found.</td></tr>}</tbody></table></div>{historyRows.length > size ? <div className="super-admin-payments-pagination"><span>Page {Math.min(historyPage, historyPages)} of {historyPages}</span><div><button type="button" disabled={historyPage <= 1} onClick={() => setHistoryPage((page) => page - 1)}>Previous</button><button type="button" disabled={historyPage >= historyPages} onClick={() => setHistoryPage((page) => page + 1)}>Next</button></div></div> : null}{selectedPayment ? <PaymentDetailsModal row={selectedPayment.row} mode={selectedPayment.mode} onClose={() => setSelectedPayment(null)} /> : null}</section>
   const pending = filteredRows.reduce((total, row) => total + row.balance, 0); const today = new Date().toDateString(); const todayPaid = paymentRows.flatMap((row) => row.payments).filter((payment) => new Date(payment.paymentDate || payment.createdAt || 0).toDateString() === today).reduce((total, payment) => total + amountOf(payment), 0)
   return <section className="super-admin-payments-page"><header className="super-admin-payments-header"><div><p>PAYMENTS</p><h1>Payments</h1><span>Track collections and pending dues across all branches.</span></div><button type="button" className="super-admin-payments-primary" onClick={() => setShowHistory(true)}>View History</button></header><div className="super-admin-payments-summary"><article><span><IndianRupee size={20} /></span><div><small>Pending Payments</small><strong>{money(pending)}</strong><em>Total pending amount</em></div></article><article><span><Wallet size={20} /></span><div><small>Today's Payments</small><strong>{money(todayPaid)}</strong><em>Amount collected today</em></div></article><article><span><CheckCircle2 size={20} /></span><div><small>Fully Paid</small><strong>{filteredRows.filter((row) => row.balance <= 0).length}</strong><em>Students cleared in full</em></div></article></div><div className="super-admin-payments-toolbar"><label><Search size={17} /><input value={search} onChange={(event) => { setSearch(event.target.value); setMainPage(1) }} placeholder="Search student, ID or course" /></label><select value={branchFilter} onChange={(event) => { setBranchFilter(event.target.value); setMainPage(1) }}><option value="all">All branches</option>{branches.map((branch) => <option key={branch.id || branch.branchId} value={branch.id || branch.branchId}>{branch.branchName || branch.branchId}</option>)}</select><select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setMainPage(1) }}><option value="all">All students</option><option value="pending">Pending Payments</option><option value="paid">Fully Paid</option></select><span>{filteredRows.length} students</span></div><div className="super-admin-payments-table-wrap"><table><thead><tr><th>Student ID</th><th>Student</th><th>Branch</th><th>Course</th><th>Total Fee</th><th>Paid</th><th>Pending</th><th>Payment Date</th><th>Payment Status</th></tr></thead><tbody>{visibleRows.length ? visibleRows.map((row) => <tr key={row.student.id || row.studentId}><td>{row.studentId}</td><td><strong>{row.studentName}</strong></td><td>{row.branchName}</td><td>{row.course}</td><td>{money(row.total)}</td><td>{money(row.paid)}</td><td>{money(row.balance)}</td><td>{dateLabel(row.latestPaymentDate)}</td><td><span className={`super-admin-payment-status ${row.balance <= 0 ? 'is-paid' : 'is-pending'}`}>{row.balance <= 0 ? 'Fully Paid' : 'Pending'}</span></td></tr>) : <tr><td colSpan="9" className="super-admin-payments-empty">No payment students found.</td></tr>}</tbody></table></div>{filteredRows.length > size ? <div className="super-admin-payments-pagination"><span>Page {Math.min(mainPage, mainPages)} of {mainPages}</span><div><button type="button" disabled={mainPage <= 1} onClick={() => setMainPage((page) => page - 1)}>Previous</button><button type="button" disabled={mainPage >= mainPages} onClick={() => setMainPage((page) => page + 1)}>Next</button></div></div> : null}</section>

@@ -80,6 +80,49 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
   const pageSize = 5
 
   useEffect(() => {
+    document.querySelectorAll('.super-admin-course-info').forEach((info) => {
+      info.setAttribute('role', 'button')
+      info.setAttribute('tabindex', '0')
+      info.setAttribute('aria-label', 'Standard Course Fee information')
+    })
+    const closeTooltip = (event) => {
+      if (event.target?.closest?.('.super-admin-course-info') || event.target?.closest?.('.super-admin-course-info-tooltip')) return
+      document.querySelectorAll('.super-admin-course-info-tooltip').forEach((tooltip) => tooltip.remove())
+    }
+    const toggleTooltip = (event) => {
+      const info = event.target?.closest?.('.super-admin-course-info')
+      if (!info) return
+      event.stopPropagation()
+      const parent = info.parentElement
+      const existing = parent?.querySelector('.super-admin-course-info-tooltip')
+      if (existing) {
+        existing.remove()
+        return
+      }
+      const tooltip = document.createElement('span')
+      tooltip.className = 'super-admin-course-info-tooltip'
+      tooltip.setAttribute('role', 'tooltip')
+      tooltip.textContent = 'The original course fee before discount or special pricing.'
+      parent?.appendChild(tooltip)
+    }
+    const handleInfoKeyDown = (event) => {
+      const info = event.target?.closest?.('.super-admin-course-info')
+      if (!info || !['Enter', ' '].includes(event.key)) return
+      event.preventDefault()
+      info.click()
+    }
+    document.addEventListener('click', toggleTooltip)
+    document.addEventListener('click', closeTooltip)
+    document.addEventListener('keydown', handleInfoKeyDown)
+    return () => {
+      document.removeEventListener('click', toggleTooltip)
+      document.removeEventListener('click', closeTooltip)
+      document.removeEventListener('keydown', handleInfoKeyDown)
+      document.querySelectorAll('.super-admin-course-info-tooltip').forEach((tooltip) => tooltip.remove())
+    }
+  }, [])
+
+  useEffect(() => {
     let active = true
     listAllBranchCourses({ allBranches: true, limit: 100 })
       .then((result) => { if (active) setCourses(Array.isArray(result?.data) ? result.data : []) })

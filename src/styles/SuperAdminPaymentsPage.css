@@ -174,6 +174,21 @@
 .super-admin-payment-modal-table th, .super-admin-payment-modal-table td { height: 44px; }
 .super-admin-payment-modal-table tbody tr:nth-child(even) { background: #f8fbff; }
 .super-admin-payment-receipt-link { display: inline-flex; align-items: center; gap: 5px; }
+.super-admin-payments-page > .super-admin-payments-table-wrap table { min-width: 0; table-layout: fixed; }
+.super-admin-payments-page > .super-admin-payments-table-wrap th,
+.super-admin-payments-page > .super-admin-payments-table-wrap td { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+.super-admin-payments-loading { min-height: 260px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #46627f; font-weight: 700; }
+.super-admin-payments-spinner { width: 22px; height: 22px; border: 3px solid #d7e4f3; border-top-color: #2c74d6; border-radius: 50%; animation: super-admin-payments-spin .8s linear infinite; }
+.super-admin-payment-modal-skeleton { padding: 22px; }
+.super-admin-payment-skeleton-summary, .super-admin-payment-skeleton-row { display: grid; gap: 10px; }
+.super-admin-payment-skeleton-summary { grid-template-columns: repeat(3, 1fr); margin-bottom: 18px; }
+.super-admin-payment-skeleton-row { grid-template-columns: repeat(4, 1fr); margin-top: 10px; }
+.super-admin-payment-skeleton-summary span, .super-admin-payment-skeleton-row span { height: 18px; border-radius: 6px; background: linear-gradient(90deg, #edf3fa 25%, #f8fbff 50%, #edf3fa 75%); background-size: 200% 100%; animation: super-admin-payment-skeleton 1.2s ease-in-out infinite; }
+.super-admin-payment-skeleton-summary span { height: 72px; }
+.super-admin-payment-download-error { margin: 0 22px 18px; color: #b42318; font-size: 13px; }
+@keyframes super-admin-payments-spin { to { transform: rotate(360deg); } }
+@keyframes super-admin-payment-skeleton { to { background-position: -200% 0; } }
+@media (max-width: 600px) { .super-admin-payments-page > .super-admin-payments-table-wrap th, .super-admin-payments-page > .super-admin-payments-table-wrap td { padding: 9px 6px; font-size: 11px; } .super-admin-payment-skeleton-summary { grid-template-columns: 1fr; } .super-admin-payment-skeleton-row { grid-template-columns: repeat(2, 1fr); } }
 .super-admin-payment-next-payment { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; padding: 17px 16px; border: 1px solid #f0dfb9; border-radius: 14px; background: #fff9ec; }
 .super-admin-payment-next-payment span { display: block; color: #956f32; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .super-admin-payment-next-payment strong { display: block; margin-top: 7px; color: #1d3653; font-size: 17px; }

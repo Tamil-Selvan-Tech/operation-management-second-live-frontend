@@ -1125,26 +1125,6 @@ export function SuperAdminDashboardPage() {
     return () => { cancelled = true }
   }, [activeSection, branches, location.search])
 
-  useEffect(() => {
-  const handleWindowFocus = () => {
-    void loadBranches()
-  }
-
-  const handleVisibilityChange = () => {
-    if (document.visibilityState === 'visible') {
-      void loadBranches()
-    }
-  }
-
-  window.addEventListener('focus', handleWindowFocus)
-  document.addEventListener('visibilitychange', handleVisibilityChange)
-
-  return () => {
-    window.removeEventListener('focus', handleWindowFocus)
-    document.removeEventListener('visibilitychange', handleVisibilityChange)
-  }
-}, [loadBranches])
-
 useEffect(() => {
   if (!isStatusFilterOpen) return undefined
 
@@ -2940,7 +2920,7 @@ const filteredBranches = useMemo(() => {
 
                   <div className="branch-management-actions">
                     <p className="branch-management-subtitle">
-                      Total branches: {isBranchesLoading ? <span className="branch-inline-skeleton branch-count-skeleton" aria-label="Loading branch count" /> : <strong>{totalBranches}</strong>}
+                      Total branches: {isBranchesLoading ? <span aria-label="Loading branch count">Loading…</span> : <strong>{totalBranches}</strong>}
                     </p>
                   </div>
                 </div>
@@ -3010,10 +2990,7 @@ const filteredBranches = useMemo(() => {
 </div>
 
                 <div className="branch-table-shell">
-                  {isBranchesLoading ? <div className="branch-management-loading" role="status" aria-label="Loading branches">
-                    <div className="branch-loading-cards">{Array.from({ length: 3 }, (_, index) => <div className="branch-loading-card" key={index}><span /><span /><span /><span /></div>)}</div>
-                    <SuperAdminTableSkeleton columns={7} label="Loading branch rows" />
-                  </div> : null}
+                  {isBranchesLoading ? <div className="branch-management-loading" role="status" aria-label="Loading branches"><span className="branch-management-spinner" aria-hidden="true" /> <span>Loading branches…</span></div> : null}
                   {!isBranchesLoading ? <>
                   <table className="branch-table">
                     <thead>
@@ -3023,7 +3000,7 @@ const filteredBranches = useMemo(() => {
                         <th className="branch-table-col-name">Branch Name</th>
                         <th className="branch-table-col-admin">Branch Admin Name</th>
                         <th style={{ textAlign: 'center' }}>Students</th>
-                        <th className="branch-table-col-dashboard" style={{ textAlign: 'center' }}>Branch View</th>
+                              <th className="branch-table-col-dashboard" style={{ textAlign: 'center' }}>View Branch</th>
                         <th className="branch-table-col-actions" style={{ textAlign: 'center' }}>Actions</th>
                       </tr>
                     </thead>
@@ -3145,7 +3122,7 @@ const filteredBranches = useMemo(() => {
                                   } : undefined}
                                 >
                                   <button type="button" role="menuitem" onClick={() => openViewBranch(branch)}>
-                                    View
+                                    View Details
                                   </button>
                                   {!isResendMailActiveBranch ? (
                                     <button type="button" role="menuitem" className="is-warning" onClick={() => openResendMail(branch)}>
@@ -3325,7 +3302,7 @@ const filteredBranches = useMemo(() => {
             ) : activeSection === 'user-role' ? (
               <UserRoleManagementPage pageType="branch" onViewDashboard={openViewDashboardConfirm} />
             ) : activeSection === 'payments' ? (
-              <SuperAdminPaymentsPage students={allBranchStudents} branches={globalBranchFilterOptions} />
+              <SuperAdminPaymentsPage students={allBranchStudents} studentsLoading={isGlobalStudentsLoading} branches={globalBranchFilterOptions} />
             ) : activeSection === 'completed-students' ? (
               <CompletedStudentsPage allBranches branches={globalBranchFilterOptions} completedStudents={[]} completedStudentsLoading={false} />
             ) : activeSection === 'exams-results' ? (
@@ -3339,7 +3316,7 @@ const filteredBranches = useMemo(() => {
             ) : activeSection === 'branch-admin' ? (
               <UserRoleManagementPage pageType="branch" onViewDashboard={openViewDashboardConfirm} />
             ) : activeSection === 'faculty' ? (
-              <section className="super-admin-global-panel">
+              <section className="super-admin-global-panel super-admin-faculty-management-panel">
                 <div className="super-admin-global-header">
                   <div><p className="branch-management-kicker">Academic Operations</p><h1>Faculty Management</h1><p>All faculty members across every active branch.</p></div>
                   <div className="super-admin-global-header-actions"><label className="super-admin-student-search"><input type="search" value={globalFacultySearch} onChange={(event) => setGlobalFacultySearch(event.target.value)} placeholder="Search faculty or ID" aria-label="Search faculty" /></label><SuperAdminOptionSelect value={globalFacultySort} onChange={setGlobalFacultySort} ariaLabel="Sort faculty" options={[{ value: 'createdAt', label: 'Newest' }, { value: 'name', label: 'Name' }, { value: 'branch', label: 'Branch' }, { value: 'status', label: 'Status' }]} width={116} /><SuperAdminOptionSelect value={globalFacultyStatusFilter} onChange={setGlobalFacultyStatusFilter} ariaLabel="Filter faculty by status" options={[{ value: 'all', label: 'All status' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} width={120} /><div className="super-admin-global-filter-field"><BranchFilterSelect value={globalFacultyBranchFilter} branches={globalBranchFilterOptions} onChange={(nextValue) => setGlobalFacultyBranchFilter(nextValue)} ariaLabel="Filter faculty by branch" /></div><span className="super-admin-global-count">{filteredGlobalFaculty.length} faculty</span></div>
@@ -3378,7 +3355,7 @@ const filteredBranches = useMemo(() => {
                 onForgotPassword={openSuperAdminForgotPassword}
               />
              ) : activeSection === 'students' ? (
-               <section className="super-admin-global-panel">
+               <section className="super-admin-global-panel super-admin-student-management-panel">
                  <div className="super-admin-global-header"><div><p className="branch-management-kicker">Academic Operations</p><h1>Student Management</h1><p>All students registered across every active branch.</p></div><div className="super-admin-global-header-actions"><label className="super-admin-student-search"><input type="search" value={globalStudentSearch} onChange={(event) => { setGlobalStudentSearch(event.target.value); setGlobalStudentPage(1) }} placeholder="Search student or ID" aria-label="Search students" /></label><SuperAdminOptionSelect value={globalStudentSort} onChange={setGlobalStudentSort} ariaLabel="Sort students" options={[{ value: 'createdAt', label: 'Newest' }, { value: 'name', label: 'Name' }, { value: 'branch', label: 'Branch' }]} width={116} /><div className="super-admin-global-filter-field"><BranchFilterSelect value={globalStudentBranchFilter} branches={globalBranchFilterOptions} onChange={(nextValue) => setGlobalStudentBranchFilter(nextValue)} ariaLabel="Filter students by branch" /></div><span className="super-admin-global-count">{filteredGlobalStudents.length} students</span></div></div>
                  {isGlobalStudentsLoading ? <SuperAdminStudentTableSkeleton /> : <><div className="super-admin-global-table-wrap"><table className="super-admin-global-table"><thead><tr><th>S.No</th><th>Student</th><th>Branch</th><th>Course</th><th>Batch</th><th>Course Completion</th><th>Student Status</th></tr></thead><tbody>
                    {paginatedGlobalStudents.map((student, index) => { const courseRows = getGlobalStudentCourseRows(student); return <tr key={student.id || `${student.branchId}-${student.studentId}`} role="button" tabIndex={0} className="super-admin-global-table-row-action" aria-label={`View ${student.studentName || student.name || student.studentId || 'student'} 360 degree profile`} onClick={() => openSuperAdminStudent360({ student, branch: student.branchRecord })} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSuperAdminStudent360({ student, branch: student.branchRecord }) } }}><td>{(safeGlobalStudentPage - 1) * globalStudentRowsPerPage + index + 1}</td><td><strong>{student.studentName || student.name || '-'}</strong><small>{student.studentId || student.studentCode || '-'}</small></td><td className="super-admin-student-branch-cell"><strong>{student.branchRecord?.branchName || student.branchName || '-'}</strong><small>{student.branchRecord?.branchId || student.branchId || '-'}</small></td><td><div className="super-admin-student-course-list">{courseRows.map((course, courseIndex) => <span key={`${course.courseId || course.courseName || 'course'}-${courseIndex}`}><strong>{course.courseName || course.course?.name || course.courseInterested || '-'}</strong></span>)}</div></td><td><div className="super-admin-student-course-list">{courseRows.map((course, courseIndex) => <span key={`${course.batchId || course.batchName || 'batch'}-${courseIndex}`}><strong>{course.batchName || course.batchId || '-'}</strong></span>)}</div></td><td><div className="super-admin-student-course-list super-admin-student-course-status-list">{courseRows.map((course, courseIndex) => { const label = getGlobalCourseCompletionLabel(course, student); const statusClass = label === 'Course Completed' ? 'is-completed' : label === 'Discontinued' ? 'is-inactive' : 'is-active'; return <span key={`${course.courseId || course.courseName || 'status'}-${courseIndex}`}><span className={`super-admin-global-status ${statusClass}`}>{label}</span></span> })}</div></td><td><span className={`super-admin-global-status ${String(student.recordStatus || student.currentStatus || '').toLowerCase() === 'active' ? 'is-active' : 'is-inactive'}`}>{student.recordStatus || student.currentStatus || '-'}</span></td></tr> })}
