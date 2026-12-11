@@ -3335,13 +3335,14 @@ function BranchNotificationGroup({
                       <button
                         type="button"
                         className="notifications-item-view-button"
+                        disabled={isProcessing}
                         onClick={(e) => {
                           e.preventDefault()
                           e.stopPropagation()
                           onView?.(item)
                         }}
                       >
-                        View
+                        {isProcessing && processingNotification.action === 'view' ? 'Loading...' : 'View'}
                       </button>
                     )}
                   </div>
@@ -4906,6 +4907,7 @@ const BRANCH_PAYMENT_HISTORY_PER_PAGE = 5
   const [stuCityOptions, setStuCityOptions] = useState([])
   const [isNotificationMenuOpen, setIsNotificationMenuOpen] = useState(false)
   const [processingBranchNotification, setProcessingBranchNotification] = useState({ id: '', action: '' })
+  const [isMarkingBranchNotifications, setIsMarkingBranchNotifications] = useState(false)
   const [discontinuationReview, setDiscontinuationReview] = useState(null)
   const [discontinuationOutcome, setDiscontinuationOutcome] = useState('DISCONTINUE')
   const [discontinuationNote, setDiscontinuationNote] = useState('')
@@ -6398,6 +6400,14 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     }
     goToBranchSection('notifications')
   }
+  const viewBranchNotification = (notification) => {
+    const notificationId = String(notification?.id || notification?.requestId || '').trim()
+    if (processingBranchNotification.id === notificationId && processingBranchNotification.action === 'view') return
+    setProcessingBranchNotification({ id: notificationId, action: 'view' })
+    void openBranchNotificationTarget(notification).finally(() => {
+      setProcessingBranchNotification((current) => current.id === notificationId && current.action === 'view' ? { id: '', action: '' } : current)
+    })
+  }
   const reviewStudentDiscontinuationNotification = async (notification, decision) => {
     setDiscontinuationReview(notification)
     setDiscontinuationOutcome(decision === 'REJECT' ? 'REJECT' : 'DISCONTINUE')
@@ -6648,10 +6658,12 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
   }
 
   const markAllBranchNotificationsAsRead = async () => {
+    if (isMarkingBranchNotifications) return
     const unreadIds = branchNotificationItems.filter((item) => item.unread).map((item) => item.id).filter(Boolean)
     setIsNotificationMenuOpen(false)
     if (!unreadIds.length) return
 
+    setIsMarkingBranchNotifications(true)
     try {
       await request('/notifications/mark-read', {
         method: 'PATCH',
@@ -6664,6 +6676,8 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     } catch (error) {
       console.error('Failed to sync branch notification mark-all state:', error)
       void loadBranchNotifications({ force: true })
+    } finally {
+      setIsMarkingBranchNotifications(false)
     }
   }
   const latestBranchCourseCode = useMemo(() => {
@@ -11830,8 +11844,8 @@ useEffect(() => {
                 <div className="notification-dropdown-head">
                   <strong>Notifications</strong>
                   <div className="notification-dropdown-head-actions">
-                    <button type="button" className="notification-mark-read" onClick={markAllBranchNotificationsAsRead}>
-                      Mark all as read
+                    <button type="button" className="notification-mark-read" onClick={markAllBranchNotificationsAsRead} disabled={isMarkingBranchNotifications || !branchUnreadNotificationCount}>
+                      {isMarkingBranchNotifications ? 'Marking...' : 'Mark all as read'}
                     </button>
                     <button
                       type="button"
@@ -11910,15 +11924,16 @@ useEffect(() => {
                             <button
                               type="button"
                               className="notification-dropdown-view"
+                              disabled={isProcessing}
                               onMouseDown={(event) => event.stopPropagation()}
                               onPointerDown={(event) => event.stopPropagation()}
                               onClick={(event) => {
                                 event.preventDefault()
                                 event.stopPropagation()
-                                void openBranchNotificationTarget(item)
+                                viewBranchNotification(item)
                               }}
                             >
-                              View
+                              {isProcessing && processingBranchNotification.action === 'view' ? 'Loading...' : 'View'}
                             </button>
                           </div>
                         </article>
@@ -12574,7 +12589,7 @@ useEffect(() => {
                     </div>
                     <div className="branch-notification-toolbar-actions">
                       <label>Sort<select value={branchNotificationSort} onChange={(event) => { setBranchNotificationPage(1); setBranchNotificationSort(event.target.value) }}><option value="newest">Newest First</option><option value="oldest">Oldest First</option></select></label>
-                      <button type="button" className="notifications-mark-read" onClick={markAllBranchNotificationsAsRead} disabled={!branchPageUnreadNotificationCount}><CheckCheck size={16} strokeWidth={2.2} aria-hidden="true" focusable="false" />Mark all as read</button>
+                      <button type="button" className="notifications-mark-read" onClick={markAllBranchNotificationsAsRead} disabled={isMarkingBranchNotifications || !branchPageUnreadNotificationCount}><CheckCheck size={16} strokeWidth={2.2} aria-hidden="true" focusable="false" />{isMarkingBranchNotifications ? 'Marking...' : 'Mark all as read'}</button>
                     </div>
                   </div>
 
@@ -12599,7 +12614,7 @@ useEffect(() => {
                           key={section.label}
                           label={section.label}
                           items={section.items}
-                          onView={openBranchNotificationTarget}
+                          onView={viewBranchNotification}
                           onAcceptRequest={acceptBranchRequest}
                           onRejectRequest={rejectBranchRequest}
                           onReviewDiscontinuation={reviewStudentDiscontinuationNotification}
