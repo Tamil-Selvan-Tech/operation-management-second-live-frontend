@@ -15,6 +15,7 @@ import {
   Headset,
   LayoutDashboard,
   LayoutGrid,
+  Settings,
   Shield,
   UserRound,
   Users,
@@ -243,6 +244,7 @@ export function SuperAdminSidebarNav({ branches = [], isSidebarCollapsed, onClos
       {groupDefinitions.map(renderGroup)}
 
       <div className="super-admin-sidebar-section"><button type="button" className={`super-admin-sidebar-item ${isNotifications ? 'is-active' : ''}`.trim()} data-tooltip="Notifications" onClick={() => go('/dashboard/super-admin/notifications')}><span className="super-admin-sidebar-icon" aria-hidden="true"><Bell size={18} strokeWidth={2.2} /></span><span>Notifications</span></button></div>
+      <div className="super-admin-sidebar-section"><button type="button" className={`super-admin-sidebar-item ${!isNotifications && activeSection === 'settings' ? 'is-active' : ''}`.trim()} data-tooltip="Settings" onClick={() => go('/dashboard/super-admin?section=settings')}><span className="super-admin-sidebar-icon" aria-hidden="true"><Settings size={18} strokeWidth={2.2} /></span><span>Settings</span></button></div>
       <div className="super-admin-sidebar-section"><button type="button" className={`super-admin-sidebar-item ${!isNotifications && activeSection === 'profile' ? 'is-active' : ''}`.trim()} data-tooltip="Profile" onClick={() => go('/dashboard/super-admin?section=profile')}><span className="super-admin-sidebar-icon" aria-hidden="true"><CircleUserRound size={18} strokeWidth={2.2} /></span><span>Profile</span></button></div>
     </nav>
   )
