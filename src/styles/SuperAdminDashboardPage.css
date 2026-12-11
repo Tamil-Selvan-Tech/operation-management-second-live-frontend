@@ -7310,6 +7310,14 @@ body.super-admin-sidebar-open {
 .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-button { min-width: 58px; min-height: 34px; padding: 0 9px; border-radius: 9px; }
 .super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-page,
 .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-page { min-width: 32px; height: 34px; padding: 0 8px; border-radius: 9px; }
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-button,
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-page,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-button,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-page,
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-button:focus-visible,
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-page:focus-visible,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-button:focus-visible,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-page:focus-visible { box-shadow: none; }
 .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-pages { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
 @media (max-width: 600px) {
   .super-admin-faculty-management-panel > .super-admin-pagination,

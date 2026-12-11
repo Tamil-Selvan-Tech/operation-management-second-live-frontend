@@ -177,6 +177,8 @@
 .super-admin-payments-page > .super-admin-payments-table-wrap table { min-width: 0; table-layout: fixed; }
 .super-admin-payments-page > .super-admin-payments-table-wrap th,
 .super-admin-payments-page > .super-admin-payments-table-wrap td { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+.super-admin-payments-page > .super-admin-payments-table-wrap th:first-child,
+.super-admin-payments-page > .super-admin-payments-table-wrap td:first-child { width: 112px; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 .super-admin-payments-loading { min-height: 260px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #46627f; font-weight: 700; }
 .super-admin-payments-spinner { width: 22px; height: 22px; border: 3px solid #d7e4f3; border-top-color: #2c74d6; border-radius: 50%; animation: super-admin-payments-spin .8s linear infinite; }
 .super-admin-payment-modal-skeleton { padding: 22px; }
