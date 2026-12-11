@@ -98,6 +98,8 @@ export function AppSidebar({
   showNotificationsNav = true,
 }) {
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
   const userRoleLabel = roleLabels[user?.role] || 'Cispro User'
   const defaultAccessByRole = {
     'branch-admin': ['DASHBOARD', 'NOTIFICATIONS', 'PROFILE', 'SETTINGS', 'STUDENT_MANAGEMENT', 'ACADEMIC_OPERATIONS', 'FEE_ACCOUNTS', 'REPORTS_ANALYTICS', 'HELPDESK_SUPPORT'],
@@ -130,9 +132,17 @@ export function AppSidebar({
     }
   }, [isLogoutConfirmOpen])
 
-  const confirmLogout = async () => {
-    setIsLogoutConfirmOpen(false)
-    await onLogout?.()
+  const confirmLogout = async (logoutType) => {
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
+    setLogoutError('')
+    try {
+      await onLogout?.(logoutType)
+      setIsLogoutConfirmOpen(false)
+    } catch (error) {
+      setIsLoggingOut(false)
+      setLogoutError(error?.message || 'Unable to complete logout. Please try again.')
+    }
   }
 
   const mainMenuItems = [
@@ -278,7 +288,7 @@ export function AppSidebar({
             <div className="logout-modal-backdrop" role="presentation">
               <div
                 className="logout-modal"
-                style={{ width: '330px', maxWidth: 'calc(100vw - 48px)', boxSizing: 'border-box' }}
+                style={{ width: 'min(520px, calc(100vw - 32px))', maxWidth: '100%', boxSizing: 'border-box' }}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="logout-modal-title"
@@ -288,25 +298,33 @@ export function AppSidebar({
                 <button
                   type="button"
                   className="course-modal-close logout-modal-close"
-                  onClick={() => setIsLogoutConfirmOpen(false)}
+                  onClick={() => {
+                    setLogoutError('')
+                    setIsLogoutConfirmOpen(false)
+                  }}
                   aria-label="Close logout confirmation"
                 >
                   ×
                 </button>
-                <h3 id="logout-modal-title">Are you sure you want to logout?</h3>
+                <h3 id="logout-modal-title">Confirm Logout</h3>
+                <p id="logout-modal-description">
+                  Are you logging out temporarily and planning to return, or have you completed your work for today?
+                </p>
+                {logoutError ? <p className="logout-modal-error" role="alert">{logoutError}</p> : null}
                 <div className="logout-modal-actions">
-                  <button type="button" className="button-ghost" onClick={() => setIsLogoutConfirmOpen(false)}>
-                    Cancel
+                  <button type="button" className="button-ghost" onClick={() => confirmLogout('TEMPORARY')} disabled={isLoggingOut}>
+                    Yes, I&apos;ll Return
                   </button>
                   <button
                     type="button"
                     className="button-solid"
                     onClick={async () => {
                       onClose?.()
-                      await confirmLogout()
+                      await confirmLogout('FINAL')
                     }}
+                    disabled={isLoggingOut}
                   >
-                    Logout
+                    No, I&apos;m Done for Today
                   </button>
                 </div>
               </div>

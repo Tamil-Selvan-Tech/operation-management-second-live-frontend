@@ -344,18 +344,15 @@ export async function refreshSession() {
   return refreshAccessToken()
 }
 
-export async function logoutSession() {
-  try {
-    hydrateAuthTokensFromSessionStorage()
-    await request('/auth/logout', {
-      method: 'POST',
-      skipAuth: true,
-      credentials: 'include',
-      body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
-    })
-  } finally {
-    clearAuthTokens()
-  }
+export async function logoutSession(logoutType = 'TEMPORARY') {
+  hydrateAuthTokensFromSessionStorage()
+  await request('/auth/logout', {
+    method: 'POST',
+    skipAuth: true,
+    credentials: 'include',
+    body: JSON.stringify({ ...(refreshToken ? { refreshToken } : {}), logoutType }),
+  })
+  clearAuthTokens()
 }
 
 export async function requestPasswordReset(identifier) {

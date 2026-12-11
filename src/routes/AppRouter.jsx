@@ -279,8 +279,8 @@ function AppLayout() {
         navigate(isSuperAdmin ? '/dashboard/super-admin' : workspacePaths.facultyManagement)
       }
       onNavigateNotifications={() => navigate(isSuperAdmin ? '/dashboard/super-admin' : '/notifications')}
-      onLogout={async () => {
-        await signOut()
+      onLogout={async (logoutType) => {
+        await signOut(logoutType)
         navigate('/login')
       }}
       showCoursesNav={isSuperAdmin ? false : canAccessCourses}
