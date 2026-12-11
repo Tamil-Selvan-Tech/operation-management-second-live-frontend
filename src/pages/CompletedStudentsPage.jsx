@@ -312,7 +312,7 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
   const [actionMenuKey, setActionMenuKey] = useState(null)
   const [actionMenuPosition, setActionMenuPosition] = useState(null)
   const [actionMenuPinned, setActionMenuPinned] = useState(false)
-  const openActionMenu = (event, rowKey) => { const rect = event.currentTarget.getBoundingClientRect(); const width = 142; const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width)); setActionMenuPosition({ top: rect.bottom + 6, left }); setActionMenuKey(rowKey) }
+  const openActionMenu = (event, rowKey) => { const rect = event.currentTarget.getBoundingClientRect(); const width = 142; const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width)); setActionMenuPosition({ top: rect.bottom + 6, left }); setActionMenuKey(rowKey); setActionMenuPinned(true) }
 
   const load = useCallback(async (lifecycle = tab, requestedPage = page, force = false) => {
     const cacheKey = JSON.stringify([lifecycle, appliedSearch, sortBy, sortOrder, branchId])
@@ -576,6 +576,18 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
     loadRef.current = load
   }, [load])
 
+  const lifecycleCountRequestRef = useRef(new Set())
+  useEffect(() => {
+    const lifecycle = tab === 'COMPLETED' ? 'DISCONTINUED' : 'COMPLETED'
+    const requestKey = `${lifecycle}:${allBranches ? 'all' : branchId || 'current'}`
+    if (lifecycleCountRequestRef.current.has(requestKey)) return undefined
+    lifecycleCountRequestRef.current.add(requestKey)
+    void listCompletedStudentCourses({ allBranches, branchId, lifecycle, page: 1, limit: 1 })
+      .then((result) => setCounts((current) => ({ ...current, [lifecycle]: Number(result.meta?.total || 0) })))
+      .catch(() => { lifecycleCountRequestRef.current.delete(requestKey) })
+    return undefined
+  }, [allBranches, branchId, tab])
+
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadRef.current(tab, page) }, 0)
     return () => window.clearTimeout(timer)
@@ -615,7 +627,7 @@ export function CompletedStudentsPage({ academicProgressByStudent = new Map(), b
   useEffect(() => {
     if (!actionMenuKey) return undefined
     const closeMenu = (event) => {
-      if (!event.target.closest('.completed-students-action-menu')) { setActionMenuKey(null); setActionMenuPosition(null); setActionMenuPinned(false) }
+      if (!event.target.closest('.completed-students-action-menu, .completed-students-action-dropdown')) { setActionMenuKey(null); setActionMenuPosition(null); setActionMenuPinned(false) }
     }
     document.addEventListener('pointerdown', closeMenu)
     return () => document.removeEventListener('pointerdown', closeMenu)

@@ -1435,6 +1435,8 @@ export function CoursesPage() {
             className="course-modal panel-card course-delete-modal"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="course-delete-title"
+            aria-describedby="course-delete-description"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="course-delete-icon" aria-hidden="true">
@@ -1442,11 +1444,11 @@ export function CoursesPage() {
             </div>
             <div className="course-modal-header">
               <div>
-                <h3>Deactivate course</h3>
+                <h3 id="course-delete-title">Deactivate course</h3>
               </div>
             </div>
 
-            <p className="course-delete-text">
+            <p id="course-delete-description" className="course-delete-text">
               Are you sure you want to deactivate this course? It will stay in the system but will not be available for new admissions.
             </p>
 

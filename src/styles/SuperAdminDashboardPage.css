@@ -237,6 +237,10 @@
   border: 1px solid #dce7f3;
   border-radius: 16px;
   background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
@@ -7268,6 +7272,12 @@ body.super-admin-sidebar-open {
 .super-admin-global-panel > .super-admin-pagination button:disabled { opacity:.45; cursor:not-allowed; }
 .super-admin-global-panel > .super-admin-global-state { min-height:260px; box-sizing:border-box; padding:26px 16px; color:transparent; font-size:0; background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, #edf2f7 43px, #edf2f7 55px, transparent 55px, transparent 58px); background-position:16px 18px; background-size:calc(100% - 32px) 58px; background-repeat:repeat-y; }
 .super-admin-global-panel > .super-admin-global-state::before { content:""; display:block; width:100%; height:12px; border-radius:999px; background:linear-gradient(90deg,#eef3f8 25%,#e2eaf4 37%,#eef3f8 63%); background-size:400% 100%; animation:sa-shimmer 1.2s infinite; }
+.super-admin-sales-leave-skeleton { display: grid; gap: 16px; padding-top: 4px; }
+.super-admin-sales-leave-skeleton-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.super-admin-sales-leave-skeleton-summary span { height: 60px; border-radius: 12px; background: linear-gradient(90deg,#edf3fa 20%,#dbe8f6 45%,#edf3fa 70%); background-size:220% 100%; animation:sa-shimmer 1.25s ease-in-out infinite; }
+.super-admin-sales-leave-skeleton-table { overflow: hidden; border: 1px solid #dbe5f0; border-radius: 14px; background: #fff; }
+.super-admin-sales-leave-skeleton-table > div { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 12px; padding: 15px; border-bottom: 1px solid #edf2f7; }
+.super-admin-sales-leave-skeleton-table span { height: 13px; border-radius: 5px; background: linear-gradient(90deg,#edf3fa 20%,#dbe8f6 45%,#edf3fa 70%); background-size:220% 100%; animation:sa-shimmer 1.25s ease-in-out infinite; }
 @media (max-width:600px) { .super-admin-global-panel > .super-admin-pagination { align-items:stretch; flex-direction:column; } .super-admin-global-panel > .super-admin-pagination > div { justify-content:flex-end; } }
 .super-admin-student-course-list { display: grid; gap: 7px; min-width: 190px; }
 .super-admin-student-course-list > span { display: block; padding-bottom: 6px; border-bottom: 1px solid #edf2f7; }
@@ -7302,6 +7312,8 @@ body.super-admin-sidebar-open {
 .super-admin-student-management-panel .super-admin-student-branch-cell,
 .super-admin-student-management-panel .super-admin-student-branch-cell strong,
 .super-admin-student-management-panel .super-admin-student-course-list strong { white-space: normal; }
+.super-admin-student-management-panel .super-admin-global-table td strong,
+.super-admin-student-management-panel .super-admin-student-course-list > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .super-admin-faculty-management-panel > .super-admin-pagination,
 .super-admin-student-management-panel > .super-admin-pagination { justify-content: flex-end; flex-direction: row; flex-wrap: nowrap; gap: 8px; overflow-x: auto; }
 .super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-pages,
@@ -7310,6 +7322,14 @@ body.super-admin-sidebar-open {
 .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-button { min-width: 58px; min-height: 34px; padding: 0 9px; border-radius: 9px; }
 .super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-page,
 .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-page { min-width: 32px; height: 34px; padding: 0 8px; border-radius: 9px; }
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-button,
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-page,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-button,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-page,
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-button:focus-visible,
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-page:focus-visible,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-button:focus-visible,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-page:focus-visible { box-shadow: none; }
 .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-pages { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
 @media (max-width: 600px) {
   .super-admin-faculty-management-panel > .super-admin-pagination,
@@ -7323,6 +7343,50 @@ body.super-admin-sidebar-open {
   .super-admin-student-management-panel .super-admin-global-table td { padding: 10px 7px; font-size: 11px; }
   .super-admin-student-management-panel .super-admin-global-table th { font-size: 9px; }
   .super-admin-student-management-panel .super-admin-global-status { padding: 4px 5px; font-size: 9px; white-space: normal; }
+}
+
+/* Show complete student-management values instead of truncating them. */
+.super-admin-student-management-panel .super-admin-global-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(1),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(1) { width: 7%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(2),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(2) { width: 15%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(3),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(3) { width: 18%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(4),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(4) { width: 18%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(5),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(5) { width: 16%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(6),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(6) { width: 16%; }
+.super-admin-student-management-panel .super-admin-global-table th:nth-child(7),
+.super-admin-student-management-panel .super-admin-global-table td:nth-child(7) { width: 10%; }
+
+.super-admin-student-management-panel .super-admin-global-table td strong,
+.super-admin-student-management-panel .super-admin-student-course-list > span,
+.super-admin-student-management-panel .super-admin-student-course-list strong,
+.super-admin-student-management-panel .super-admin-student-branch-cell,
+.super-admin-student-management-panel .super-admin-student-branch-cell strong {
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.super-admin-student-management-panel .super-admin-student-course-list {
+  gap: 7px;
+}
+
+.super-admin-student-management-panel .super-admin-global-status {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
 }
 
 .super-admin-discontinuation-actions { align-items: center; flex-wrap: wrap; }

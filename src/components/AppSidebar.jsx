@@ -14,9 +14,30 @@ import {
 
 import { roleLabels } from '../data/authData'
 import { getUnreadNotificationCount } from '../data/notificationsData'
+import { getBranchAdminAttendanceStatus, getFacultyAttendanceStatus } from '../services/attendanceService'
+import { getSalesAdminWorkClockStatus } from '../services/salesAdminWorkClockService'
 
 const defaultAvatarSrc =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230f7bda'/%3E%3Cstop offset='1' stop-color='%234da3ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='40' cy='40' r='40' fill='url(%23g)'/%3E%3Ccircle cx='40' cy='30' r='12' fill='white' fill-opacity='.95'/%3E%3Cpath d='M18 64c4-12 15-18 22-18s18 6 22 18' fill='white' fill-opacity='.95'/%3E%3C/svg%3E"
+
+function isCompletedWorkdayStatus(status = {}) {
+  const statusValues = [
+    status?.status,
+    status?.workLogStatus,
+    status?.workClockStatus,
+    status?.day?.status,
+    status?.workLog?.status,
+  ].map((value) => String(value || '').toUpperCase())
+  if (statusValues.some((value) => ['WORKLOG_COMPLETED', 'WORK_CLOCK_COMPLETED', 'AUTO_CLOSED'].includes(value))) return true
+
+  const sessions = Array.isArray(status?.sessions)
+    ? status.sessions
+    : Array.isArray(status?.workLog?.sessions)
+      ? status.workLog.sessions
+      : []
+  const latest = sessions[sessions.length - 1]
+  return Boolean(latest?.logoutAt && ['MANUAL', 'FINAL', 'AUTO_CLOSED'].includes(String(latest?.logoutType || '').toUpperCase()))
+}
 
 function SidebarItem({
   icon: Icon,
@@ -98,6 +119,10 @@ export function AppSidebar({
   showNotificationsNav = true,
 }) {
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+  const [isCheckingWorkday, setIsCheckingWorkday] = useState(false)
+  const [isWorkdayCompleted, setIsWorkdayCompleted] = useState(false)
   const userRoleLabel = roleLabels[user?.role] || 'Cispro User'
   const defaultAccessByRole = {
     'branch-admin': ['DASHBOARD', 'NOTIFICATIONS', 'PROFILE', 'SETTINGS', 'STUDENT_MANAGEMENT', 'ACADEMIC_OPERATIONS', 'FEE_ACCOUNTS', 'REPORTS_ANALYTICS', 'HELPDESK_SUPPORT'],
@@ -130,9 +155,48 @@ export function AppSidebar({
     }
   }, [isLogoutConfirmOpen])
 
-  const confirmLogout = async () => {
-    setIsLogoutConfirmOpen(false)
-    await onLogout?.()
+  const checkWorkdayCompletion = async () => {
+    const role = String(user?.role || '').toLowerCase()
+    if (!['faculty', 'branch-admin', 'sales-admin'].includes(role)) {
+      setIsWorkdayCompleted(false)
+      return
+    }
+
+    setIsCheckingWorkday(true)
+    setLogoutError('')
+    try {
+      const status = role === 'faculty'
+        ? await getFacultyAttendanceStatus({ facultyId: user?.facultyId || user?.userCode })
+        : role === 'branch-admin'
+          ? await getBranchAdminAttendanceStatus()
+          : await getSalesAdminWorkClockStatus()
+      setIsWorkdayCompleted(isCompletedWorkdayStatus(status))
+    } catch (error) {
+      setLogoutError(error?.message || 'Unable to check today\'s Work Log. Please try again.')
+      setIsWorkdayCompleted(false)
+    } finally {
+      setIsCheckingWorkday(false)
+    }
+  }
+
+  const openLogoutConfirmation = async () => {
+    if (isLoggingOut || isCheckingWorkday) return
+    setLogoutError('')
+    setIsLogoutConfirmOpen(true)
+    await checkWorkdayCompletion()
+  }
+
+  const confirmLogout = async (logoutType) => {
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
+    setLogoutError('')
+    try {
+      await onLogout?.(logoutType)
+      setIsLogoutConfirmOpen(false)
+    } catch (error) {
+      setIsLoggingOut(false)
+      setLogoutError(error?.message || 'Unable to complete logout. Please try again.')
+    }
   }
 
   const mainMenuItems = [
@@ -265,7 +329,7 @@ export function AppSidebar({
           <button
             type="button"
             className={usePremiumLayout ? 'sidebar-profile-logout-icon !grid !h-9 !w-9 !place-items-center rounded-full text-red-600 transition-colors hover:bg-red-50 hover:text-red-700' : 'sidebar-profile-logout-icon'}
-            onClick={() => setIsLogoutConfirmOpen(true)}
+            onClick={openLogoutConfirmation}
             aria-label="Logout"
           >
             <LogOut size={22} strokeWidth={2} focusable="false" />
@@ -278,7 +342,7 @@ export function AppSidebar({
             <div className="logout-modal-backdrop" role="presentation">
               <div
                 className="logout-modal"
-                style={{ width: '330px', maxWidth: 'calc(100vw - 48px)', boxSizing: 'border-box' }}
+                style={{ width: 'min(520px, calc(100vw - 32px))', maxWidth: '100%', boxSizing: 'border-box' }}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="logout-modal-title"
@@ -288,26 +352,24 @@ export function AppSidebar({
                 <button
                   type="button"
                   className="course-modal-close logout-modal-close"
-                  onClick={() => setIsLogoutConfirmOpen(false)}
+                  onClick={() => {
+                    setLogoutError('')
+                    setIsLogoutConfirmOpen(false)
+                  }}
                   aria-label="Close logout confirmation"
                 >
                   ×
                 </button>
-                <h3 id="logout-modal-title">Are you sure you want to logout?</h3>
+                <h3 id="logout-modal-title">Confirm Logout</h3>
+                {isCheckingWorkday ? <p id="logout-modal-description">Checking today&apos;s Work Log…</p> : null}
+                {!isCheckingWorkday && isWorkdayCompleted ? <p id="logout-modal-description">Are you sure you want to log out?</p> : null}
+                {!isCheckingWorkday && !isWorkdayCompleted ? <p id="logout-modal-description">Are you coming back to work today?</p> : null}
+                {logoutError ? <p className="logout-modal-error" role="alert">{logoutError}</p> : null}
                 <div className="logout-modal-actions">
-                  <button type="button" className="button-ghost" onClick={() => setIsLogoutConfirmOpen(false)}>
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="button-solid"
-                    onClick={async () => {
-                      onClose?.()
-                      await confirmLogout()
-                    }}
-                  >
-                    Logout
-                  </button>
+                  {isWorkdayCompleted ? <button type="button" className="button-ghost" onClick={() => setIsLogoutConfirmOpen(false)} disabled={isLoggingOut}>Cancel</button> : null}
+                  {isWorkdayCompleted ? <button type="button" className="button-solid" onClick={async () => { onClose?.(); await confirmLogout('SESSION_ONLY') }} disabled={isLoggingOut || isCheckingWorkday || Boolean(logoutError)}>Logout</button> : null}
+                  {!isWorkdayCompleted ? <button type="button" className="button-ghost" onClick={() => confirmLogout('TEMPORARY')} disabled={isLoggingOut || isCheckingWorkday || Boolean(logoutError)}>Yes, I&apos;ll Come Back</button> : null}
+                  {!isWorkdayCompleted ? <button type="button" className="button-solid" onClick={async () => { onClose?.(); await confirmLogout('FINAL') }} disabled={isLoggingOut || isCheckingWorkday || Boolean(logoutError)}>No, I&apos;m Done for Today</button> : null}
                 </div>
               </div>
             </div>,

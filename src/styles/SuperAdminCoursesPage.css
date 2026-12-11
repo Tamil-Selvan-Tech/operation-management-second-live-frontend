@@ -44,5 +44,10 @@
 .super-admin-course-info{display:inline-grid;width:16px;height:16px;place-items:center;border:1px solid #2563eb;border-radius:50%;color:#2563eb;background:#fff;font-size:10px;font-style:normal;line-height:1;cursor:pointer}
 .super-admin-course-info:hover,.super-admin-course-info:focus-visible{background:#edf5ff;outline:2px solid #93c5fd;outline-offset:2px}
 .super-admin-course-info-tooltip{position:absolute;z-index:20;top:calc(100% + 8px);left:0;width:min(280px,calc(100vw - 40px));padding:10px 12px;border:1px solid #cfe0f5;border-radius:9px;background:#183b63;color:#fff;font-size:12px!important;font-weight:600!important;line-height:1.45;box-shadow:0 10px 24px rgba(24,59,99,.2);white-space:normal}
+.super-admin-course-skeleton-row td { height: 56px; }
+.super-admin-course-skeleton-row td span { display:block; width:72%; height:13px; border-radius:5px; background:linear-gradient(90deg,#edf3fa 20%,#dbe8f6 45%,#edf3fa 70%); background-size:220% 100%; animation:super-admin-course-skeleton 1.25s ease-in-out infinite; }
+.super-admin-course-skeleton-row td:first-child span { width:42%; }
+.super-admin-course-skeleton-row td:nth-child(3) span { width:86%; }
+@keyframes super-admin-course-skeleton { 0% { background-position:120% 0; } 100% { background-position:-120% 0; } }
 .super-admin-course-form-grid label>span:has(.super-admin-course-info){position:relative}
 @media(max-width:650px){.super-admin-course-info-tooltip{left:auto;right:0;width:min(260px,calc(100vw - 36px))}}

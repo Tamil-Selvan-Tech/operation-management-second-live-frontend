@@ -14,14 +14,10 @@ export function getPageNumberWindow(totalPages, currentPage, visiblePageCount = 
 function buildPageList(totalPages, currentPage, visiblePageCount = 7) {
   if (visiblePageCount === 3) {
     if (totalPages <= 3) return Array.from({ length: totalPages }, (_, index) => index + 1)
-
-    const start = currentPage <= 2 ? 1 : currentPage >= totalPages - 1 ? totalPages - 2 : currentPage - 1
-    const end = start + 2
-    const pages = []
-    if (start > 1) pages.push(1, 'left-ellipsis')
-    for (let page = start; page <= end; page += 1) pages.push(page)
-    if (end < totalPages) pages.push('right-ellipsis', totalPages)
-    return pages
+    if (currentPage <= 2) return [1, 2, 3, 'right-ellipsis', totalPages]
+    if (currentPage === 3) return [2, 3, 'right-ellipsis', totalPages]
+    if (currentPage >= totalPages - 2) return [1, 'left-ellipsis', totalPages - 2, totalPages - 1, totalPages]
+    return [1, 'left-ellipsis', currentPage - 1, currentPage, currentPage + 1, 'right-ellipsis', totalPages]
   }
 
   if (visiblePageCount < 7) {

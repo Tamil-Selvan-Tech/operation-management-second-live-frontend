@@ -14390,6 +14390,8 @@ body.branch-notification-menu-open .main-area {
 .super-admin-sidebar-nav {
   flex: 1 1 auto;
   min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 4px;
@@ -14401,6 +14403,10 @@ body.branch-notification-menu-open .main-area {
 }
 
 .super-admin-sidebar-submenu {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  box-sizing: border-box;
   margin-left: 0;
   padding-left: 30px;
 }
@@ -15262,6 +15268,7 @@ body.branch-notification-menu-open .main-area {
 .branch-sidebar-nested-group {
   display: grid;
   gap: 2px;
+  min-width: 0;
 }
 
 .branch-sidebar-nested-heading {
@@ -15282,6 +15289,9 @@ body.branch-notification-menu-open .main-area {
 .branch-sidebar-nested-items {
   display: grid;
   gap: 2px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   margin-left: 15px;
   padding-left: 10px;
   border-left: 1px solid #dbe4f0;

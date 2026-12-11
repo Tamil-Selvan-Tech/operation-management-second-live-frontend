@@ -268,9 +268,9 @@ export async function refreshAuthSession() {
   return refreshSessionRequest()
 }
 
-export async function signOutSession() {
+export async function signOutSession(logoutType = 'TEMPORARY') {
   clearCourseListCache()
   clearBranchCourseListCache()
   purgeInstallmentTemplateLocalCache()
-  return logoutSession()
+  return logoutSession(logoutType)
 }

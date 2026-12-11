@@ -2899,7 +2899,7 @@ const filteredBranches = useMemo(() => {
           </header>
 
           <main className="super-admin-content">
-            {isSectionLoading ? <SuperAdminSectionSkeleton section={activeSection} /> : activeSection.startsWith('metric-') ? (
+            {isSectionLoading && !['course-management', 'exams-results', 'sales-admin-leave'].includes(activeSection) && !(activeSection === 'reports' && new URLSearchParams(location.search).get('view') === 'lead-monthly') ? <SuperAdminSectionSkeleton section={activeSection} /> : activeSection.startsWith('metric-') ? (
               <SuperAdminMetricDetailPage
                 metric={activeSection.replace('metric-', '')}
                 students={allBranchStudents}
@@ -3348,12 +3348,23 @@ const filteredBranches = useMemo(() => {
                 onForgotPassword={openSuperAdminForgotPassword}
               />
             ) : activeSection === 'profile' ? (
-              <SuperAdminProfilePanel
-                displayName="Super Admin"
-                email={profileEmail}
-                roleLabel="Super Admin"
-                onForgotPassword={openSuperAdminForgotPassword}
-              />
+              <>
+                <SuperAdminProfilePanel
+                  displayName="Super Admin"
+                  email={profileEmail}
+                  roleLabel="Super Admin"
+                  onForgotPassword={openSuperAdminForgotPassword}
+                />
+                <section className="super-admin-profile-settings-section" aria-labelledby="super-admin-settings-heading">
+                  <h2 id="super-admin-settings-heading">Settings</h2>
+                  <AccountSettingsPanel
+                    displayName="Super Admin"
+                    email={profileEmail}
+                    roleLabel="Super Admin"
+                    onForgotPassword={openSuperAdminForgotPassword}
+                  />
+                </section>
+              </>
              ) : activeSection === 'students' ? (
                <section className="super-admin-global-panel super-admin-student-management-panel">
                  <div className="super-admin-global-header"><div><p className="branch-management-kicker">Academic Operations</p><h1>Student Management</h1><p>All students registered across every active branch.</p></div><div className="super-admin-global-header-actions"><label className="super-admin-student-search"><input type="search" value={globalStudentSearch} onChange={(event) => { setGlobalStudentSearch(event.target.value); setGlobalStudentPage(1) }} placeholder="Search student or ID" aria-label="Search students" /></label><SuperAdminOptionSelect value={globalStudentSort} onChange={setGlobalStudentSort} ariaLabel="Sort students" options={[{ value: 'createdAt', label: 'Newest' }, { value: 'name', label: 'Name' }, { value: 'branch', label: 'Branch' }]} width={116} /><div className="super-admin-global-filter-field"><BranchFilterSelect value={globalStudentBranchFilter} branches={globalBranchFilterOptions} onChange={(nextValue) => setGlobalStudentBranchFilter(nextValue)} ariaLabel="Filter students by branch" /></div><span className="super-admin-global-count">{filteredGlobalStudents.length} students</span></div></div>

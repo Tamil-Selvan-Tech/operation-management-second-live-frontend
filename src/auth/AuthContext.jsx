@@ -76,14 +76,13 @@ export function AuthProvider({ children }) {
       return redirectTo
     }
 
-    const signOut = async () => {
-      // Clear local access immediately so a slow logout request cannot keep the user on the dashboard.
-      setSession(null)
+    const signOut = async (logoutType = 'TEMPORARY') => {
       try {
-        await signOutSession()
+        await signOutSession(logoutType)
       } catch {
-        // Local logout is already complete; a failed server cleanup must not block navigation.
+        throw new Error('Unable to complete logout. Please try again.')
       }
+      setSession(null)
     }
 
     return {

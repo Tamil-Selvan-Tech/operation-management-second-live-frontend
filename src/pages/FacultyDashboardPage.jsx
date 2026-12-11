@@ -6543,7 +6543,7 @@ const nextName = trimmedValue
           { id: 'profile', label: 'Profile', icon: CircleUserRound },
         ].map((item) => {
           const Icon = item.icon
-          const isActive = activeSection === item.id || (item.id === 'students' && activeSection === 'other-faculty-batches') || (item.id === 'exams' && (isExamsRoute || isAssessmentsRoute || isExamReportsRoute || isAcademicTestRoute))
+          const isActive = facultyRouteSection === item.id || (item.id === 'students' && facultyRouteSection === 'other-faculty-batches') || (item.id === 'exams' && (isExamsRoute || isAssessmentsRoute || isExamReportsRoute || isAcademicTestRoute))
           const studentNavigation = (
             <>
               <div className="super-admin-sidebar-parent-row">
@@ -6577,7 +6577,7 @@ const nextName = trimmedValue
                       <button
                         key={entry.id}
                         type="button"
-                        className={`super-admin-sidebar-subitem ${studentsViewMode === entry.id || activeSection === entry.id ? 'is-active' : ''}`.trim()}
+                        className={`super-admin-sidebar-subitem ${((facultyRouteSection === 'students' && studentsViewMode === entry.id) || facultyRouteSection === entry.id) ? 'is-active' : ''}`.trim()}
                         onClick={() => {
                           if (entry.id === 'other-faculty-batches') {
                             handleSidebarSectionChange('other-faculty-batches')
@@ -7687,10 +7687,10 @@ const nextName = trimmedValue
                     <div className="faculty-students-flow-stage">
                       {facultyCourseRows.length ? (
                         <div className="branch-dashboard-table-shell faculty-students-table-shell faculty-students-flow-shell faculty-students-courses-shell">
-                          <table className="branch-dashboard-table">
+                          <table className="branch-dashboard-table faculty-students-courses-table">
                             <thead>
                               <tr>
-                                <th style={{ width: '72px' }}>S.No</th>
+                                <th>S.No</th>
                                 <th>Course Code</th>
                                 <th>Course Name</th>
                                 <th>Total Batches</th>
@@ -8093,19 +8093,19 @@ const nextName = trimmedValue
                                     }}
                                   >
                                     <td>{displayIndex}</td>
-                                    <td><strong>{studentIdLabel}</strong></td>
+                                    <td title={studentIdLabel}><strong>{studentIdLabel}</strong></td>
                                     <td>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <div className="faculty-avatar">
                                           {getInitials(studentName)}
                                         </div>
-                                        <strong className="branch-course-name">{studentName}</strong>
+                                        <strong className="branch-course-name" title={studentName}>{studentName}</strong>
                                       </div>
                                     </td>
                                     <td>
                                       <span className="faculty-info-link">
                                         <Mail size={14} style={{ color: '#94a3b8' }} />
-                                        {emailLabel}
+                                        <span title={emailLabel}>{emailLabel}</span>
                                       </span>
                                     </td>
                                     <td>
@@ -8437,7 +8437,7 @@ const nextName = trimmedValue
 
                   <div className="faculty-notification-date-toolbar" aria-label="Filter notifications by date">
                     <div className="faculty-notification-date-filters">
-                      {[['today', 'Today'], ['yesterday', 'Yesterday'], ['last7days', 'Last 7 Days'], ['thismonth', 'This Month'], ['custom', 'Custom Range']].map(([value, label]) => (
+                      {[['all', 'All'], ['today', 'Today'], ['yesterday', 'Yesterday'], ['last7days', 'Last 7 Days'], ['thismonth', 'This Month'], ['custom', 'Custom Range']].map(([value, label]) => (
                         <button type="button" key={value} className={dateFilter === value ? 'is-active' : ''} onClick={() => { setNotificationPage(1); setDateFilter(value) }}>{label}</button>
                       ))}
                     </div>
@@ -8451,6 +8451,7 @@ const nextName = trimmedValue
                       {[['all', 'All'], ['unread', 'Unread'], ['read', 'Read']].map(([value, label]) => <button type="button" key={value} className={statusFilter === value ? 'is-active' : ''} onClick={() => { setNotificationPage(1); setStatusFilter(value) }}>{label}</button>)}
                     </div>
                     <div className="faculty-notification-toolbar-actions">
+                      <label className="faculty-notification-search"><span className="sr-only">Search notifications</span><input type="search" value={searchTerm} onChange={(event) => { setNotificationPage(1); setSearchTerm(event.target.value) }} placeholder="Search notifications" aria-label="Search notifications" /></label>
                       <label>Sort<select value={notificationSort} onChange={(event) => { setNotificationPage(1); setNotificationSort(event.target.value) }}><option value="newest">Newest First</option><option value="oldest">Oldest First</option></select></label>
                       <button type="button" onClick={() => void markAllFacultyNotificationsAsRead()} disabled={!unreadNotificationCount}><CheckCheck size={16} strokeWidth={2.2} />Mark all as read</button>
                     </div>

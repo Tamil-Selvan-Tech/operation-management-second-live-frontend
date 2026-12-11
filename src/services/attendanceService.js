@@ -225,6 +225,8 @@ function normalizeLegacyFacultyAttendanceStatus(payload = {}) {
   const latest = sessions[sessions.length - 1] || null
   const loginAt = first?.loginAt || null
   const finalLogoutAt = latest?.logoutAt || null
+  const latestLogoutType = String(latest?.logoutType || '').toUpperCase()
+  const completed = ['MANUAL', 'FINAL', 'AUTO_CLOSED'].includes(latestLogoutType)
   const workingSeconds = sessions.reduce((total, session) => {
     const start = new Date(session?.loginAt || '').getTime()
     const end = new Date(session?.logoutAt || Date.now()).getTime()
@@ -232,7 +234,7 @@ function normalizeLegacyFacultyAttendanceStatus(payload = {}) {
   }, 0)
 
   return {
-    status: finalLogoutAt ? 'LOGGED_OUT' : loginAt ? 'LOGGED_IN' : 'NOT_LOGGED_IN',
+    status: completed ? 'WORKLOG_COMPLETED' : latestLogoutType === 'WEBSITE_LOGOUT' ? 'WEBSITE_LOGGED_OUT_WORKLOG_ACTIVE' : finalLogoutAt ? 'WORKLOG_COMPLETED' : loginAt ? 'LOGGED_IN' : 'NOT_LOGGED_IN',
     faculty: { name: source?.facultyName || '', facultyId: source?.facultyId || '' },
     attendanceDate: source?.date || new Date().toISOString().slice(0, 10),
     currentServerTime: new Date().toISOString(),

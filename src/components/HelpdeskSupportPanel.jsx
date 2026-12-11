@@ -1,4 +1,5 @@
 import { BookOpen, Headset, MessageCircle, TicketCheck } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 const SUPPORT_SECTIONS = [
   {
@@ -25,6 +26,8 @@ const SUPPORT_SECTIONS = [
 ]
 
 export function HelpdeskSupportPanel({ roleLabel = 'your workspace', activeView = 'helpdesk' }) {
+  const navigate = useNavigate()
+  const dashboardPath = String(roleLabel).toLowerCase().includes('branch') ? '/branch-dashboard' : '/dashboard/super-admin'
   const normalizedView = activeView === 'helpdesk-tickets' ? 'support-tickets' : activeView
   const selectedView = SUPPORT_SECTIONS.some((item) => item.id === normalizedView) ? normalizedView : 'helpdesk'
 
@@ -43,12 +46,12 @@ export function HelpdeskSupportPanel({ roleLabel = 'your workspace', activeView 
         {SUPPORT_SECTIONS.map(({ id, icon: Icon, title, description, action }) => {
           const isSelected = selectedView === id
           return (
-            <article key={id} className={`helpdesk-support-card ${isSelected ? 'is-selected' : ''}`.trim()}>
+            <button type="button" key={id} className={`helpdesk-support-card ${isSelected ? 'is-selected' : ''}`.trim()} onClick={() => navigate(`${dashboardPath}?section=helpdesk&view=${encodeURIComponent(id)}`)}>
               <span className="helpdesk-support-card-icon" aria-hidden="true"><Icon size={20} strokeWidth={2.1} /></span>
               <h3>{title}</h3>
               <p>{description}</p>
               <span className="helpdesk-support-card-action">{action}<span aria-hidden="true">→</span></span>
-            </article>
+            </button>
           )
         })}
       </div>
