@@ -3066,6 +3066,136 @@ body.faculty-notification-menu-open .super-admin-content {
   padding-left: 28px;
 }
 
+/* Keep the Active Students values inside the available dashboard width. */
+.faculty-students-table-shell:has(.faculty-student-progress-table) {
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+.faculty-student-progress-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.faculty-student-progress-table th,
+.faculty-student-progress-table td {
+  min-width: 0;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.faculty-student-progress-table th:nth-child(1),
+.faculty-student-progress-table td:nth-child(1) { width: 6%; }
+.faculty-student-progress-table th:nth-child(2),
+.faculty-student-progress-table td:nth-child(2) { width: 11%; }
+.faculty-student-progress-table th:nth-child(3),
+.faculty-student-progress-table td:nth-child(3) { width: 17%; }
+.faculty-student-progress-table th:nth-child(4),
+.faculty-student-progress-table td:nth-child(4) { width: 18%; }
+.faculty-student-progress-table th:nth-child(5),
+.faculty-student-progress-table td:nth-child(5) { width: 11%; }
+.faculty-student-progress-table th:nth-child(6),
+.faculty-student-progress-table td:nth-child(6) { width: 13%; }
+.faculty-student-progress-table th:nth-child(7),
+.faculty-student-progress-table td:nth-child(7) { width: 11%; }
+.faculty-student-progress-table th:nth-child(8),
+.faculty-student-progress-table td:nth-child(8) { width: 6%; }
+.faculty-student-progress-table th:nth-child(9),
+.faculty-student-progress-table td:nth-child(9) { width: 7%; }
+.faculty-student-progress-table td:nth-child(3) > div,
+.faculty-student-progress-table .faculty-info-link,
+.faculty-student-progress-table .branch-student-paid-cell {
+  min-width: 0;
+  max-width: 100%;
+}
+.faculty-student-progress-table td:nth-child(3) strong,
+.faculty-student-progress-table td:nth-child(4) .faculty-info-link,
+.faculty-student-progress-table .branch-student-paid-progress-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .faculty-student-progress-table th,
+  .faculty-student-progress-table td { padding-inline: 7px; font-size: 11px; }
+  .faculty-student-progress-table th:nth-child(3),
+  .faculty-student-progress-table td:nth-child(3) { width: 15%; }
+  .faculty-student-progress-table th:nth-child(4),
+  .faculty-student-progress-table td:nth-child(4) { width: 16%; }
+}
+
+/* Active Students stays within the content area at every desktop width. */
+.faculty-students-table-shell:has(.faculty-student-progress-table) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.faculty-student-progress-table {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.faculty-student-progress-table th,
+.faculty-student-progress-table td {
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  vertical-align: middle;
+}
+
+.faculty-student-progress-table td:nth-child(2) > strong,
+.faculty-student-progress-table td:nth-child(3) strong,
+.faculty-student-progress-table td:nth-child(4) .faculty-info-link,
+.faculty-student-progress-table .branch-student-paid-progress-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.faculty-student-progress-table td:nth-child(3) > div,
+.faculty-student-progress-table .faculty-info-link,
+.faculty-student-progress-table .branch-student-paid-cell {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.faculty-student-progress-table .faculty-students-flow-action-btn,
+.faculty-student-progress-table button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 820px) {
+  .faculty-student-progress-table th,
+  .faculty-student-progress-table td {
+    padding-inline: 5px;
+    font-size: 10px;
+  }
+
+  .faculty-student-progress-table .faculty-student-attendance-pill,
+  .faculty-student-progress-table .branch-student-paid-cell,
+  .faculty-student-progress-table .faculty-today-work-summary {
+    font-size: 10px;
+  }
+}
+
 .faculty-student-course-status {
   display: inline-flex;
   align-items: center;

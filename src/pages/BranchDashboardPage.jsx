@@ -59,7 +59,6 @@ import {
   PhoneCall,
   BriefcaseBusiness,
   Headset,
-  Settings,
 } from 'lucide-react'
 
 import { CourseExcelUpload } from '../components/CourseExcelUpload'
@@ -11633,7 +11632,6 @@ useEffect(() => {
           { id: 'branch-reports', label: 'Reports & Analytics', icon: BarChart3 },
           { id: 'notifications', label: 'Notifications', icon: Bell },
           { id: 'helpdesk', label: 'Helpdesk & Support', icon: Headset, children: [] },
-          { id: 'settings', label: 'Settings', icon: Settings },
           { id: 'profile', label: 'Profile', icon: CircleUserRound },
         ].map((item) => {
           const Icon = item.icon
@@ -15599,6 +15597,15 @@ if (paidProgress >= 100) {
                         <button type="button" onClick={openForgotPassword}>Change Password <ChevronRight size={17} /></button>
                       </div>
                     </div>
+                  </section>
+                  <section className="branch-profile-settings-section" aria-labelledby="branch-settings-heading">
+                    <h3 id="branch-settings-heading">Settings</h3>
+                    <AccountSettingsPanel
+                      displayName={branchAdminDisplay}
+                      email={branchEmail}
+                      roleLabel="Branch Admin"
+                      onForgotPassword={openForgotPassword}
+                    />
                   </section>
                   </>}
                 </BranchDashboardSection>
