@@ -2899,7 +2899,7 @@ const filteredBranches = useMemo(() => {
           </header>
 
           <main className="super-admin-content">
-            {isSectionLoading ? <SuperAdminSectionSkeleton section={activeSection} /> : activeSection.startsWith('metric-') ? (
+            {isSectionLoading && !['course-management', 'exams-results', 'sales-admin-leave'].includes(activeSection) && !(activeSection === 'reports' && new URLSearchParams(location.search).get('view') === 'lead-monthly') ? <SuperAdminSectionSkeleton section={activeSection} /> : activeSection.startsWith('metric-') ? (
               <SuperAdminMetricDetailPage
                 metric={activeSection.replace('metric-', '')}
                 students={allBranchStudents}

@@ -3,6 +3,8 @@ import { requestBlob } from './apiClient'
 
 const unwrap = (response) => response?.data ?? response ?? []
 const branchStudentAcademicReportRequests = new Map()
+let superAdminAcademicTestReportCache = null
+let superAdminAcademicTestReportRequest = null
 
 export const listAcademicTests = () => request('/academic-tests').then(unwrap)
 export const getAcademicTest = (id) => request(`/academic-tests/${encodeURIComponent(id)}`).then(unwrap)
@@ -33,7 +35,15 @@ export const getMyAcademicReport = (courseId = '') => request(`/academic-tests/r
 export const listFacultyAcademicReportTests = (batchId) => request(`/academic-tests/reports/faculty/batches/${encodeURIComponent(batchId)}/completed-tests`).then(unwrap)
 export const sendAcademicTestReport = (payload) => request('/academic-tests/reports/send', { method: 'POST', body: JSON.stringify(payload) }).then(unwrap)
 export const listBranchAcademicTestReports = () => request('/academic-tests/reports/branch-admin').then(unwrap)
-export const listSuperAdminAcademicTestReport = () => request('/academic-tests/reports/super-admin').then(unwrap)
+export const listSuperAdminAcademicTestReport = ({ force = false } = {}) => {
+  if (!force && superAdminAcademicTestReportCache) return Promise.resolve(superAdminAcademicTestReportCache)
+  if (!force && superAdminAcademicTestReportRequest) return superAdminAcademicTestReportRequest
+  superAdminAcademicTestReportRequest = request('/academic-tests/reports/super-admin').then(unwrap).then((result) => {
+    superAdminAcademicTestReportCache = result
+    return result
+  }).finally(() => { superAdminAcademicTestReportRequest = null })
+  return superAdminAcademicTestReportRequest
+}
 export const getBranchAcademicTestReportHistory = (historyId) => request(`/academic-tests/reports/branch-admin/history/${encodeURIComponent(historyId)}`).then(unwrap)
 export const getBranchAcademicTestReport = (reportId) => request(`/academic-tests/reports/branch-admin/${encodeURIComponent(reportId)}/students`).then(unwrap)
 export const getBranchStudentAcademicReports = (studentId, branchId = '') => {
