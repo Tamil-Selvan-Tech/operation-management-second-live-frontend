@@ -6821,7 +6821,9 @@ body.super-admin-sidebar-open {
 
 .branch-inline-skeleton, .branch-loading-card span, .branch-management-loading .super-admin-table-skeleton-row span { display: block; border-radius: 6px; background: linear-gradient(90deg, #edf2f7 25%, #f8fafc 37%, #edf2f7 63%); background-size: 400% 100%; animation: branch-skeleton-shimmer 1.35s ease-in-out infinite; }
 .branch-count-skeleton { width: 42px; height: 18px; display: inline-block; vertical-align: middle; }
-.branch-management-loading { display: grid; gap: 18px; padding: 18px 0; }
+.branch-management-loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 180px; padding: 18px 0; color: #5f7592; font-size: 13px; font-weight: 700; }
+.branch-management-spinner { width: 18px; height: 18px; border: 2px solid #dbe7f5; border-top-color: #2868d2; border-radius: 50%; animation: branch-loading-spin .75s linear infinite; }
+@keyframes branch-loading-spin { to { transform: rotate(360deg); } }
 .branch-loading-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .branch-loading-card { min-height: 142px; padding: 18px; border: 1px solid #e6edf5; border-radius: 14px; background: #fff; display: grid; align-content: center; gap: 12px; }
 .branch-loading-card span:nth-child(1) { width: 35%; height: 12px; }
@@ -7292,6 +7294,36 @@ body.super-admin-sidebar-open {
 .super-admin-global-status.rejected { color: #b4233f; background: #fff0f3; }
 .super-admin-global-status.cancelled { color: #7f1d1d; background: #f7e4e4; }
 .super-admin-global-empty, .super-admin-global-state { padding: 42px 20px !important; color: #8291a7; text-align: center !important; }
+.super-admin-student-management-panel .super-admin-global-table { min-width: 0; table-layout: fixed; }
+.super-admin-student-management-panel .super-admin-global-table th,
+.super-admin-student-management-panel .super-admin-global-table td { overflow-wrap: anywhere; word-break: break-word; }
+.super-admin-student-management-panel .super-admin-student-course-list,
+.super-admin-student-management-panel .super-admin-student-course-status-list { min-width: 0; }
+.super-admin-student-management-panel .super-admin-student-branch-cell,
+.super-admin-student-management-panel .super-admin-student-branch-cell strong,
+.super-admin-student-management-panel .super-admin-student-course-list strong { white-space: normal; }
+.super-admin-faculty-management-panel > .super-admin-pagination,
+.super-admin-student-management-panel > .super-admin-pagination { justify-content: flex-end; flex-direction: row; flex-wrap: nowrap; gap: 8px; overflow-x: auto; }
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-pages,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-pages { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-button,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-button { min-width: 58px; min-height: 34px; padding: 0 9px; border-radius: 9px; }
+.super-admin-faculty-management-panel > .super-admin-pagination .pagination-bar-page,
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-page { min-width: 32px; height: 34px; padding: 0 8px; border-radius: 9px; }
+.super-admin-student-management-panel > .super-admin-pagination .pagination-bar-pages { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+@media (max-width: 600px) {
+  .super-admin-faculty-management-panel > .super-admin-pagination,
+  .super-admin-student-management-panel > .super-admin-pagination { align-items: center; justify-content: flex-end; gap: 5px; }
+  .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-button { min-height: 34px; padding: 0 9px; border-radius: 9px; }
+  .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-page { min-width: 32px; height: 34px; padding: 0 8px; border-radius: 9px; }
+  .super-admin-student-management-panel > .super-admin-pagination .pagination-bar-pages { gap: 5px; }
+}
+@media (max-width: 720px) {
+  .super-admin-student-management-panel .super-admin-global-table th,
+  .super-admin-student-management-panel .super-admin-global-table td { padding: 10px 7px; font-size: 11px; }
+  .super-admin-student-management-panel .super-admin-global-table th { font-size: 9px; }
+  .super-admin-student-management-panel .super-admin-global-status { padding: 4px 5px; font-size: 9px; white-space: normal; }
+}
 
 .super-admin-discontinuation-actions { align-items: center; flex-wrap: wrap; }
 .super-admin-discontinuation-actions .super-admin-student-search { display: inline-flex; align-items: center; gap: 8px; width: min(290px, 34vw); min-height: 42px; box-sizing: border-box; padding: 0 12px; border: 1px solid #cbd9ea; border-radius: 10px; background: #fff; }

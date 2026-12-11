@@ -12,6 +12,18 @@ export function getPageNumberWindow(totalPages, currentPage, visiblePageCount = 
 }
 
 function buildPageList(totalPages, currentPage, visiblePageCount = 7) {
+  if (visiblePageCount === 3) {
+    if (totalPages <= 3) return Array.from({ length: totalPages }, (_, index) => index + 1)
+
+    const start = currentPage <= 2 ? 1 : currentPage >= totalPages - 1 ? totalPages - 2 : currentPage - 1
+    const end = start + 2
+    const pages = []
+    if (start > 1) pages.push(1, 'left-ellipsis')
+    for (let page = start; page <= end; page += 1) pages.push(page)
+    if (end < totalPages) pages.push('right-ellipsis', totalPages)
+    return pages
+  }
+
   if (visiblePageCount < 7) {
     return getPageNumberWindow(totalPages, currentPage, visiblePageCount)
   }

@@ -440,31 +440,9 @@ export function UserRoleManagementPage({ pageType = 'branch', onViewDashboard: b
       const user = paginatedUsers[rowIndex]
       if (user) openView(user)
     }
-    const handleActionsHover = (event) => {
-      if (!event.target?.closest?.('.user-role-actions')) return
-      const row = event.target.closest('tbody tr')
-      if (!row || !row.parentElement) return
-      const rowIndex = Array.from(row.parentElement.children).indexOf(row)
-      const user = paginatedUsers[rowIndex]
-      if (user && actionOpenModeRef.current !== 'click') {
-        actionOpenModeRef.current = 'hover'
-        setActionUser(user)
-      }
-    }
-    const handleActionsLeave = (event) => {
-      const actions = event.target?.closest?.('.user-role-actions')
-      if (actions && !actions.contains(event.relatedTarget) && actionOpenModeRef.current === 'hover') {
-        actionOpenModeRef.current = ''
-        setActionUser(null)
-      }
-    }
     table.addEventListener('click', handleRowClick)
-    table.addEventListener('mouseover', handleActionsHover)
-    table.addEventListener('mouseout', handleActionsLeave)
     return () => {
       table.removeEventListener('click', handleRowClick)
-      table.removeEventListener('mouseover', handleActionsHover)
-      table.removeEventListener('mouseout', handleActionsLeave)
     }
   }, [paginatedUsers])
 

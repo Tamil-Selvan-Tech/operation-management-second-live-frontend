@@ -157,8 +157,7 @@
   align-items: center;
   padding: clamp(32px, 6vw, 88px) clamp(28px, 7vw, 108px);
   gap: 18px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 251, 255, 0.98));
+  background: transparent;
 }
 
 .login-topbar {
@@ -1559,6 +1558,14 @@
     grid-template-columns: 1fr;
   }
 
+  .auth-card.forgot-page.auth-route-full-page {
+    width: 100%;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
   .forgot-form-panel {
     padding: 32px 28px 26px;
     gap: 10px;
@@ -1625,7 +1632,7 @@
   }
 
   .login-brand-icon {
-    height: 32px;
+    height: 42px;
   }
 
   .login-copy {
@@ -1637,11 +1644,11 @@
   }
 
   .login-copy h2 {
-    font-size: 1.8rem;
+    font-size: 1.55rem;
   }
 
   .login-copy p {
-    font-size: 0.9rem;
+    font-size: 0.82rem;
   }
 
   .login-form {
@@ -1653,31 +1660,31 @@
   .login-page .field-with-icon {
     width: 100%;
     box-sizing: border-box;
-    min-height: 50px;
+    min-height: 44px;
   }
 
   
 
   .login-page .password-toggle {
-    min-height: 48px;
+    min-height: 42px;
   }
 
   .login-page .field-icon,
   .login-page .password-toggle {
-    width: 44px;
-    min-width: 44px;
+    width: 38px;
+    min-width: 38px;
   }
 
   .login-page {
-    --login-field-height: 50px;
-    --login-icon-width: 44px;
-    --login-toggle-width: 44px;
+    --login-field-height: 44px;
+    --login-icon-width: 38px;
+    --login-toggle-width: 38px;
   }
 
   .login-page .login-primary {
     width: 100%;
     max-width: 100%;
-    min-height: 50px;
+    min-height: 44px;
     margin-top: 10px;
   }
 
@@ -1706,7 +1713,7 @@
   }
 
   .forgot-brand-logo {
-    height: 42px;
+    height: 50px;
   }
 
   .forgot-copy h2 {
