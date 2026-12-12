@@ -2990,6 +2990,108 @@ function BranchDashboardSection({ title, description, actions, children }) {
   )
 }
 
+function getNotificationDetailEntries(notification = {}) {
+  const source = notification || {}
+  const kind = String(source.kind || '').toLowerCase()
+  const message = String(source.message || '')
+  const parsedMessageDetails = message
+    .split(/\r?\n|\s+(?=[A-Za-z][A-Za-z ]{1,24}:)/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const match = part.match(/^([^:]{2,30}):\s*(.+)$/)
+      return match ? [match[1].trim(), match[2].trim()] : null
+    })
+    .filter(Boolean)
+  const entries = []
+  const add = (label, value) => {
+    const text = String(value || '').trim()
+    if (text && !entries.some(([existingLabel]) => existingLabel === label)) entries.push([label, text])
+  }
+
+  const isLeave = kind.includes('leave')
+  const isPayment = kind.includes('payment') || kind.includes('paid') || kind.includes('installment')
+  const isFollowUp = kind.includes('follow-up') || kind.includes('followup')
+
+  if (isFollowUp) {
+    add('Lead name', source.leadName || source.studentName)
+    add('Lead ID', source.leadId || parsedMessageDetails.find(([label]) => /lead id/i.test(label))?.[1])
+    const followUpDetails = source.followUpDetails || source.requestDescription || source.summary
+    const cleanedFollowUpDetails = String(followUpDetails || '').replace(/^LEAD_FOLLOW_UP_DAILY:/i, '').trim()
+    const isInternalFollowUpReference = /^[^:\s]+:\d{4}-\d{2}-\d{2}$/.test(cleanedFollowUpDetails)
+    if (!isInternalFollowUpReference) add('Follow-up details', cleanedFollowUpDetails)
+  } else if (isLeave) {
+    add('Faculty / employee', source.facultyName || source.recipientLabel)
+    add('Leave details', source.leaveDetails || source.requestDescription || source.requestReason)
+    add('Leave dates', source.leaveStartDate && source.leaveEndDate
+      ? `${source.leaveStartDate} – ${source.leaveEndDate}`
+      : source.leaveStartDate || source.leaveEndDate)
+    add('Leave type', source.leaveType)
+  } else if (isPayment) {
+    add('Student name', source.studentName || source.leadName)
+    add('Student ID', source.studentId)
+    add('Payment amount', source.paymentAmount)
+    add('Payment status', source.paymentStatus || source.statusLabel)
+    add('Payment details', source.paymentDetails || source.summary)
+  } else {
+    add('Associated details', source.summary || source.requestDescription || source.requestReason || source.requestTitle)
+    add('Faculty / employee', source.facultyName)
+    add('Student', source.studentName)
+    add('Student ID', source.studentId)
+    add('Course', source.courseName)
+    add('Status', source.statusLabel || source.requestStatus)
+  }
+
+  if (!entries.length && parsedMessageDetails.length) {
+    parsedMessageDetails
+      .filter(([label]) => !(isFollowUp && /^stage$/i.test(label)))
+      .forEach(([label, value]) => add(label, value))
+  }
+  return entries
+}
+
+function BranchNotificationDetailsModal({ notification, onClose }) {
+  const details = getNotificationDetailEntries(notification)
+
+  useEffect(() => {
+    if (!notification) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [notification, onClose])
+
+  if (!notification) return null
+
+  return createPortal(
+    <div className="branch-notification-modal-backdrop" role="presentation">
+      <section className="branch-notification-modal" role="dialog" aria-modal="true" aria-labelledby="branch-notification-modal-title">
+        <div className="branch-notification-modal-header">
+          <div>
+            <p className="eyebrow">Notification details</p>
+            <h2 id="branch-notification-modal-title">{notification.title || 'Notification'}</h2>
+          </div>
+          <button type="button" className="branch-notification-modal-close" onClick={onClose} aria-label="Close notification details">
+            <X size={18} strokeWidth={2.2} />
+          </button>
+        </div>
+        {details.length ? (
+          <div className="branch-notification-modal-details">
+            {details.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+          </div>
+        ) : null}
+        <div className="branch-notification-modal-message">
+          <span>Notification message</span>
+          <p>{notification.message || 'No additional message available.'}</p>
+        </div>
+        <button type="button" className="branch-notification-modal-action" onClick={onClose}>Close</button>
+      </section>
+    </div>,
+    document.body,
+  )
+}
+
 function BranchNotificationGroup({
   label,
   items,
@@ -4515,6 +4617,7 @@ export function BranchDashboardPage({ embeddedMode = false, branchData = null, i
   const [openCourseActionMenuId, setOpenCourseActionMenuId] = useState('')
   const [courseActionMenuPosition, setCourseActionMenuPosition] = useState({ top: 0, left: 0 })
   const [courseDeleteTarget, setCourseDeleteTarget] = useState(null)
+  const [isCourseEditConfirmOpen, setIsCourseEditConfirmOpen] = useState(false)
   const [courseModuleDeleteTarget, setCourseModuleDeleteTarget] = useState(null)
   const [courseSubmoduleDeleteTarget, setCourseSubmoduleDeleteTarget] = useState(null)
   const [isCourseHierarchyNextConfirmOpen, setIsCourseHierarchyNextConfirmOpen] = useState(false)
@@ -4906,6 +5009,7 @@ const BRANCH_PAYMENT_HISTORY_PER_PAGE = 5
   const [stuStateOptions, setStuStateOptions] = useState([])
   const [stuCityOptions, setStuCityOptions] = useState([])
   const [isNotificationMenuOpen, setIsNotificationMenuOpen] = useState(false)
+  const [selectedBranchNotification, setSelectedBranchNotification] = useState(null)
   const [processingBranchNotification, setProcessingBranchNotification] = useState({ id: '', action: '' })
   const [isMarkingBranchNotifications, setIsMarkingBranchNotifications] = useState(false)
   const [discontinuationReview, setDiscontinuationReview] = useState(null)
@@ -6339,9 +6443,8 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     setIsNotificationMenuOpen(false)
     goToBranchSection('notifications')
   }
-  const openBranchNotificationTarget = async (notification) => {
+  const markBranchNotificationRead = async (notification) => {
     const notificationId = String(notification?.id || '')
-    const notificationKind = String(notification?.kind || '').trim()
 
     if (notificationId) {
       try {
@@ -6360,7 +6463,13 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
         console.error('Failed to sync branch notification read state:', error)
       }
     }
+  }
 
+  // Existing request actions continue to open their related workspace after
+  // Accept/Reject; the card View action uses the modal handler below.
+  const openBranchNotificationTarget = async (notification) => {
+    await markBranchNotificationRead(notification)
+    const notificationKind = String(notification?.kind || '').trim()
     setIsNotificationMenuOpen(false)
     const requestDescription = String(notification?.requestDescription || '').trim()
     if (['sales-admin-branch-transfer', 'sales-admin-lead-handover'].includes(notificationKind)) {
@@ -6400,11 +6509,14 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     }
     goToBranchSection('notifications')
   }
-  const viewBranchNotification = (notification) => {
+
+  const viewBranchNotificationDetails = (notification) => {
     const notificationId = String(notification?.id || notification?.requestId || '').trim()
     if (processingBranchNotification.id === notificationId && processingBranchNotification.action === 'view') return
     setProcessingBranchNotification({ id: notificationId, action: 'view' })
-    void openBranchNotificationTarget(notification).finally(() => {
+    setIsNotificationMenuOpen(false)
+    setSelectedBranchNotification(notification)
+    void markBranchNotificationRead(notification).finally(() => {
       setProcessingBranchNotification((current) => current.id === notificationId && current.action === 'view' ? { id: '', action: '' } : current)
     })
   }
@@ -7701,6 +7813,7 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     resetAddCourseForm(null, nextDraftKey)
     setEditingCourseId('')
     setCourseSaveSuccess(null)
+    setIsCourseEditConfirmOpen(false)
     setCourseModuleDeleteTarget(null)
     setCourseSubmoduleDeleteTarget(null)
     setIsAddCourseOpen(true)
@@ -7778,6 +7891,7 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     setCourseActionMenuPosition({ top: 0, left: 0 })
     setCourseModuleDeleteTarget(null)
     setCourseSubmoduleDeleteTarget(null)
+    setIsCourseEditConfirmOpen(false)
     setIsAddCourseOpen(true)
     goToBranchSection('courses')
   }
@@ -7785,6 +7899,7 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
   const closeAddCourseModal = () => {
     isAddCourseSubmitLockedRef.current = false
     setIsAddCourseOpen(false)
+    setIsCourseEditConfirmOpen(false)
     setCourseModuleDeleteTarget(null)
     setCourseSubmoduleDeleteTarget(null)
     setAddCourseStep(1)
@@ -8080,6 +8195,16 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
   }
 
   const triggerAddCourseSubmit = () => {
+    if (editingCourseId) {
+      setIsCourseEditConfirmOpen(true)
+      return
+    }
+    courseSaveIntentRef.current = true
+    void handleAddCourseSubmit()
+  }
+
+  const confirmCourseEditSave = () => {
+    setIsCourseEditConfirmOpen(false)
     courseSaveIntentRef.current = true
     void handleAddCourseSubmit()
   }
@@ -11685,7 +11810,7 @@ useEffect(() => {
                 key={entry.id}
                 type="button"
                 role={mode === 'flyout' ? 'menuitem' : undefined}
-                className={`super-admin-sidebar-subitem ${(sidebarActiveSection === entry.id || (entry.id === 'courses' && sidebarActiveSection === 'course-import') || (entry.id === 'academic-test-reports' && sidebarActiveSection === 'academic-tests' && new URLSearchParams(location.search).get('view') === 'reports')) ? 'is-active' : ''}`.trim()}
+                className={`super-admin-sidebar-subitem ${entry.id === 'sales-admin-leave-requests' ? 'branch-sales-admin-leave-request-subitem' : ''} ${(sidebarActiveSection === entry.id || (entry.id === 'courses' && sidebarActiveSection === 'course-import') || (entry.id === 'academic-test-reports' && sidebarActiveSection === 'academic-tests' && new URLSearchParams(location.search).get('view') === 'reports')) ? 'is-active' : ''}`.trim()}
                 onClick={() => {
                   if (mode === 'flyout') {
                     cancelSidebarFlyoutClose()
@@ -11721,7 +11846,7 @@ useEffect(() => {
             >
               <button
                 type="button"
-                className={`super-admin-sidebar-item ${children.length ? 'has-submenu' : ''} ${isActive ? 'is-active' : ''}`.trim()}
+                className={`super-admin-sidebar-item ${item.id === 'leave-management' ? 'branch-leave-management-sidebar-item' : ''} ${children.length ? 'has-submenu' : ''} ${isActive ? 'is-active' : ''}`.trim()}
                 data-tooltip={item.label}
                 onClick={() => {
                   if (children.length) {
@@ -11930,7 +12055,7 @@ useEffect(() => {
                               onClick={(event) => {
                                 event.preventDefault()
                                 event.stopPropagation()
-                                viewBranchNotification(item)
+                                 viewBranchNotificationDetails(item)
                               }}
                             >
                               {isProcessing && processingBranchNotification.action === 'view' ? 'Loading...' : 'View'}
@@ -12614,7 +12739,7 @@ useEffect(() => {
                           key={section.label}
                           label={section.label}
                           items={section.items}
-                          onView={viewBranchNotification}
+                           onView={viewBranchNotificationDetails}
                           onAcceptRequest={acceptBranchRequest}
                           onRejectRequest={rejectBranchRequest}
                           onReviewDiscontinuation={reviewStudentDiscontinuationNotification}
@@ -12647,6 +12772,10 @@ useEffect(() => {
                       summaryText={['Showing', (safeBranchNotificationPage - 1) * branchNotificationPageSize + 1, '–', Math.min(safeBranchNotificationPage * branchNotificationPageSize, branchNotificationRows.length), 'of', branchNotificationRows.length].join(' ')}
                     />
                   ) : null}
+                  <BranchNotificationDetailsModal
+                    notification={selectedBranchNotification}
+                    onClose={() => setSelectedBranchNotification(null)}
+                  />
                 </section>
               ) : null}
 
@@ -17636,10 +17765,39 @@ if (paidProgress >= 100) {
           </div>
         ) : null}
 
+        {isCourseEditConfirmOpen ? (
+          <div className="branch-modal-backdrop" role="presentation">
+            <div
+              className="course-confirmation-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="branch-edit-course-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="branch-modal-close"
+                aria-label="Close edit confirmation"
+                onClick={() => setIsCourseEditConfirmOpen(false)}
+              >
+                <X size={22} strokeWidth={2} />
+              </button>
+              <p className="course-confirmation-kicker">Course Management</p>
+              <h2 id="branch-edit-course-title">Edit Course?</h2>
+              <p className="course-confirmation-description">Are you sure you want to save changes to this course?</p>
+              <p className="course-confirmation-supporting">This will update the course details in Course Management. Please review your changes before continuing.</p>
+              <div className="branch-modal-actions">
+                <button type="button" className="branch-modal-cancel" onClick={() => setIsCourseEditConfirmOpen(false)}>Cancel</button>
+                <button type="button" className="branch-modal-submit" onClick={confirmCourseEditSave}>Yes, Update</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {courseDeleteTarget ? (
           <div className="branch-modal-backdrop" role="presentation">
             <div
-              className="branch-success-modal super-admin-logout-modal"
+              className="course-confirmation-modal"
               role="dialog"
               aria-modal="true"
               aria-labelledby="branch-delete-title"
@@ -17657,10 +17815,9 @@ if (paidProgress >= 100) {
 
 
 
-              <h2 id="branch-delete-title">Delete this course?</h2>
-              <p className="branch-delete-copy">
-                {courseDeleteTarget.name || courseDeleteTarget.courseCode || 'This course'} will be removed from the table.
-              </p>
+              <p className="course-confirmation-kicker">Course Management</p>
+              <h2 id="branch-delete-title">Delete Course?</h2>
+              <p className="course-confirmation-description">Are you sure you want to delete this course?</p>
 
               {courseActionError ? <p className="branch-delete-copy" style={{ color: '#dc2626' }}>{courseActionError}</p> : null}
 
@@ -17679,7 +17836,7 @@ if (paidProgress >= 100) {
                   onClick={handleDeleteCourseConfirm}
                   disabled={isCourseDeleting}
                 >
-                  {isCourseDeleting ? 'Deleting...' : 'Delete'}
+                  {isCourseDeleting ? 'Deleting...' : 'Yes, Delete'}
                 </button>
               </div>
             </div>

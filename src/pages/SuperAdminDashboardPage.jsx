@@ -3302,7 +3302,7 @@ const filteredBranches = useMemo(() => {
             ) : activeSection === 'user-role' ? (
               <UserRoleManagementPage pageType="branch" onViewDashboard={openViewDashboardConfirm} />
             ) : activeSection === 'payments' ? (
-              <SuperAdminPaymentsPage students={allBranchStudents} studentsLoading={isGlobalStudentsLoading} branches={globalBranchFilterOptions} />
+              <SuperAdminPaymentsPage students={allBranchStudents} studentsLoading={isGlobalStudentsLoading || isBranchesLoading} branches={globalBranchFilterOptions} />
             ) : activeSection === 'completed-students' ? (
               <CompletedStudentsPage allBranches branches={globalBranchFilterOptions} completedStudents={[]} completedStudentsLoading={false} />
             ) : activeSection === 'exams-results' ? (
