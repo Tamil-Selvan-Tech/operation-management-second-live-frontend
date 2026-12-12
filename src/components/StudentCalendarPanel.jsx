@@ -7,6 +7,39 @@ import { buildStudentCourseCalendar, formatCalendarDate, formatCalendarLongDate 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const EMPTY_COURSE_LIST = Object.freeze([])
 
+// Calendar data remains unchanged; this presentation helper keeps holiday and
+// leave names readable in English when older records contain Tamil text.
+const TAMIL_CALENDAR_TRANSLATIONS = [
+  [/ஆங்கில.*புத்தாண்டு/u, "New Year's Day"],
+  [/திருவள்ளுவர்.*(நாள்|தினம்)/u, 'Thiruvalluvar Day'],
+  [/உழவர்.*திருநாள்/u, 'Uzhavar Thirunal'],
+  [/காணும்.*பொங்கல்/u, 'Kaanum Pongal'],
+  [/பொங்கல்/u, 'Pongal'],
+  [/தைப்பூச/u, 'Thaipusam'],
+  [/தமிழ்.*புத்தாண்டு/u, 'Tamil New Year'],
+  [/தெலுங்கு.*புத்தாண்டு/u, 'Telugu New Year'],
+  [/மகாவீர்.*ஜெயந்தி/u, 'Mahavir Jayanti'],
+  [/புனித.*வெள்ளி/u, 'Good Friday'],
+  [/மே தினம்/u, 'May Day'],
+  [/குடியரசு தினம்/u, 'Republic Day'],
+  [/சுதந்திர தினம்/u, 'Independence Day'],
+  [/விநாயகர்.*சதுர்த்தி/u, 'Vinayaka Chaturthi'],
+  [/காந்தி ஜெயந்தி/u, 'Gandhi Jayanti'],
+  [/ஆயுத பூஜை/u, 'Ayudha Puja'],
+  [/விஜயதசமி/u, 'Vijayadashami'],
+  [/தீபாவளி/u, 'Diwali'],
+  [/மிலாது நபி/u, 'Milad-un-Nabi'],
+  [/கிறிஸ்துமஸ்/u, 'Christmas Day'],
+]
+
+function calendarText(value) {
+  const source = String(value ?? '').trim()
+  if (!source) return value
+  const translation = TAMIL_CALENDAR_TRANSLATIONS.find(([pattern]) => pattern.test(source))
+  if (translation) return translation[1]
+  return /[\u0B80-\u0BFF]/u.test(source) ? 'Holiday' : source
+}
+
 function getStatusTone(status) {
   const normalized = String(status || '').trim().toLowerCase()
   if (normalized === 'course day') return 'tone-course-day'
@@ -68,9 +101,10 @@ function CalendarDayCell({ day, externalUi = false, onSelect }) {
     return <div className="student-calendar-day is-placeholder" aria-hidden="true" />
   }
 
+  const holidayName = calendarText(day.holidayName)
   const detailLines = [
     day.dateKey ? `Date: ${day.dateKey}` : '',
-    day.attendanceStatus ? `Attendance: ${day.attendanceStatus}` : '',
+    day.attendanceStatus ? `Attendance: ${calendarText(day.attendanceStatus)}` : '',
     day.details?.classTime ? `Class Time: ${day.details.classTime}` : '',
     day.details?.extendedTime ? `Extended: ${day.details.extendedTime}` : '',
     day.details?.actualEndTime ? `Actual End Time: ${day.details.actualEndTime}` : '',
@@ -86,7 +120,7 @@ function CalendarDayCell({ day, externalUi = false, onSelect }) {
     day.details?.rescheduledDate ? `Rescheduled Date: ${day.details.rescheduledDate}` : '',
     day.details?.rescheduledTime ? `Rescheduled Time: ${day.details.rescheduledTime}` : '',
     ...(day.courseStatuses || []).map((item) => `${item.courseName}: ${item.status}${item.details?.classTime ? ` (${item.details.classTime})` : ''}`),
-    day.holidayName ? `Reason: ${day.holidayName}` : '',
+    holidayName ? `Reason: ${holidayName}` : '',
   ].filter(Boolean).join(' | ')
 
   const normalizedStatus = String(day.status || '').trim().toLowerCase()
@@ -96,7 +130,7 @@ function CalendarDayCell({ day, externalUi = false, onSelect }) {
       ? 'Class Cancel'
       : normalizedStatus === 'completed'
         ? 'Present'
-      : day.status
+      : calendarText(day.status)
   const showAttendanceNote = day.attendanceStatus && String(day.attendanceStatus).trim().toLowerCase() !== String(displayStatus || '').trim().toLowerCase()
   const fallbackNote = showAttendanceNote
     ? day.attendanceStatus
@@ -108,7 +142,7 @@ function CalendarDayCell({ day, externalUi = false, onSelect }) {
           ? 'Scheduled class day'
           : 'No class scheduled'
   return (
-    <article title={externalUi ? undefined : detailLines || day.status} className={`student-calendar-day ${externalUi ? 'student-calendar-day--external' : ''} ${getStatusTone(day.status)} ${getCalendarStatusClass(day)} ${day.isStartDate ? 'is-start-date' : ''} ${day.isEndDate ? 'is-end-date' : ''}`.trim()}>
+    <article title={externalUi ? undefined : detailLines || calendarText(day.status)} className={`student-calendar-day ${externalUi ? 'student-calendar-day--external' : ''} ${getStatusTone(day.status)} ${getCalendarStatusClass(day)} ${day.isStartDate ? 'is-start-date' : ''} ${day.isEndDate ? 'is-end-date' : ''}`.trim()}>
       <div className="student-calendar-day-head">
         <span className="student-calendar-day-number">{day.dayNumber}</span>
         <span className="student-calendar-day-weekday">{day.weekday}</span>
@@ -119,15 +153,15 @@ function CalendarDayCell({ day, externalUi = false, onSelect }) {
       </div>
 
       <div className="student-calendar-day-foot">
-        {day.holidayName ? <span className="student-calendar-day-note">{day.holidayName}</span> : null}
+        {holidayName ? <span className="student-calendar-day-note">{holidayName}</span> : null}
         {day.markers?.length ? (
           <div className="student-calendar-day-markers">
             {day.markers.map((marker) => (
-              <span key={marker} className="student-calendar-day-marker">{marker}</span>
+              <span key={marker} className="student-calendar-day-marker">{calendarText(marker)}</span>
             ))}
           </div>
         ) : null}
-        {!day.holidayName && !day.markers?.length ? (
+        {!holidayName && !day.markers?.length ? (
           fallbackNote ? <span className="student-calendar-day-note">{fallbackNote}</span> : null
         ) : null}
       </div>
@@ -372,7 +406,7 @@ export function StudentCalendarPanel({ student, facultyCalendar = null, external
           ))}
 
           {selectedMonth?.days?.map((day) => (
-            <CalendarDayCell key={day.key} day={day} externalUi={externalUi} onSelect={day.details || day.markers?.length ? setSelectedDay : undefined} />
+            <CalendarDayCell key={day.key} day={day} externalUi={externalUi} onSelect={setSelectedDay}/>
           )) || null}
         </div>
 
@@ -402,8 +436,8 @@ export function StudentCalendarPanel({ student, facultyCalendar = null, external
             <button type="button" className="student-calendar-details-close" onClick={() => setSelectedDay(null)} aria-label="Close details"><X size={20} /></button>
             <p className="student-new-calendar-panel-kicker">VIEW DETAILS</p>
             <h2 id="student-calendar-details-title">{formatCalendarLongDate(selectedDay.dateKey || selectedDay.date)}</h2>
-            <span className={`student-calendar-details-status ${getStatusTone(selectedDay.status)}`}>{selectedDay.status}</span>
-            {selectedDay.courseDetails?.length > 1 ? <div className="student-calendar-course-details-list">{selectedDay.courseDetails.map((item) => <section key={item.courseId || item.courseName}><h3>{item.courseName} · {item.status === 'Course Day' ? 'Scheduled' : item.status}</h3><dl><dt>Batch</dt><dd>{item.batchName || '-'}</dd><dt>Faculty</dt><dd>{item.facultyName || '-'}</dd><dt>Mode / Schedule</dt><dd>{[item.courseMode, item.schedule].filter(Boolean).join(' · ') || '-'}</dd>{item.weeklyOffDay ? <><dt>Faculty Weekly Off</dt><dd>{item.weeklyOffDay}</dd></> : null}{item.details?.classTime ? <><dt>Class Time</dt><dd>{item.details.classTime}</dd></> : null}{item.classHours ? <><dt>Class Hours</dt><dd>{item.classHours}</dd></> : null}{item.details?.attendance || item.attendanceStatus ? <><dt>Attendance</dt><dd>{item.details?.attendance || item.attendanceStatus}</dd></> : null}{item.details?.originalFaculty ? <><dt>Original Faculty</dt><dd>{item.details.originalFaculty}</dd></> : null}{item.details?.assignmentType ? <><dt>Leave / Permission Action</dt><dd>{item.details.assignmentType}</dd></> : null}{item.details?.replacementDate ? <><dt>Replacement Date</dt><dd>{item.details.replacementDate}</dd></> : null}{item.details?.replacementTime ? <><dt>Replacement Time</dt><dd>{item.details.replacementTime}</dd></> : null}{item.holidayName ? <><dt>Reason</dt><dd>{item.holidayName}</dd></> : null}</dl></section>)}</div> : <dl className="student-calendar-details-list">
+            <span className={`student-calendar-details-status ${getStatusTone(selectedDay.status)}`}>{calendarText(selectedDay.status)}</span>
+            {selectedDay.courseDetails?.length > 1 ? <div className="student-calendar-course-details-list">{selectedDay.courseDetails.map((item) => <section key={item.courseId || item.courseName}><h3>{calendarText(item.courseName)} · {item.status === 'Course Day' ? 'Scheduled' : calendarText(item.status)}</h3><dl><dt>Batch</dt><dd>{calendarText(item.batchName) || '-'}</dd><dt>Faculty</dt><dd>{calendarText(item.facultyName) || '-'}</dd><dt>Mode / Schedule</dt><dd>{[item.courseMode, item.schedule].filter(Boolean).map(calendarText).join(' · ') || '-'}</dd>{item.weeklyOffDay ? <><dt>Faculty Weekly Off</dt><dd>{calendarText(item.weeklyOffDay)}</dd></> : null}{item.details?.classTime ? <><dt>Class Time</dt><dd>{calendarText(item.details.classTime)}</dd></> : null}{item.classHours ? <><dt>Class Hours</dt><dd>{calendarText(item.classHours)}</dd></> : null}{item.details?.attendance || item.attendanceStatus ? <><dt>Attendance</dt><dd>{calendarText(item.details?.attendance || item.attendanceStatus)}</dd></> : null}{item.details?.originalFaculty ? <><dt>Original Faculty</dt><dd>{calendarText(item.details.originalFaculty)}</dd></> : null}{item.details?.assignmentType ? <><dt>Leave / Permission Action</dt><dd>{calendarText(item.details.assignmentType)}</dd></> : null}{item.details?.replacementDate ? <><dt>Replacement Date</dt><dd>{calendarText(item.details.replacementDate)}</dd></> : null}{item.details?.replacementTime ? <><dt>Replacement Time</dt><dd>{calendarText(item.details.replacementTime)}</dd></> : null}{item.holidayName ? <><dt>Reason</dt><dd>{calendarText(item.holidayName)}</dd></> : null}</dl></section>)}</div> : <dl className="student-calendar-details-list">
               {selectedDay.details?.course ? <><dt>Course</dt><dd>{selectedDay.details.course}</dd></> : null}
               {selectedDay.details?.batch ? <><dt>Batch</dt><dd>{selectedDay.details.batch}</dd></> : null}
               {selectedDay.details?.classTime ? <><dt>Time</dt><dd>{selectedDay.details.classTime}</dd></> : null}
@@ -418,7 +452,7 @@ export function StudentCalendarPanel({ student, facultyCalendar = null, external
               {selectedDay.details?.faculty ? <><dt>Class Faculty</dt><dd>{selectedDay.details.faculty}</dd></> : null}
               {selectedDay.details?.assignmentType ? <><dt>Assignment</dt><dd>{selectedDay.details.assignmentType}</dd></> : null}
               {selectedDay.attendanceStatus ? <><dt>Attendance</dt><dd>{selectedDay.attendanceStatus}</dd></> : null}
-              {selectedDay.holidayName ? <><dt>Reason</dt><dd>{selectedDay.holidayName}</dd></> : null}
+              {selectedDay.holidayName ? <><dt>Reason</dt><dd>{calendarText(selectedDay.holidayName)}</dd></> : null}
             </dl>}
           </section>
         </div>,

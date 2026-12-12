@@ -14,6 +14,7 @@ import {
   CircleUserRound,
   Bell,
   ChevronDown,
+  ChevronRight,
   Download,
   Mail,
   Phone,
@@ -1046,6 +1047,7 @@ export function StudentNewDashboardPage() {
  const overallAttendanceValue = student?.attendancePercentage ?? student?.attendance ?? student?.attendancePercent
  const attendance = overallAttendanceValue === undefined || overallAttendanceValue === null || overallAttendanceValue === '' ? 'Not available' : `${overallAttendanceValue}%`
  const displayName = student?.studentName || studentSession?.studentName || 'Student'
+ const profileInitials = String(displayName).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'S'
  const totalFee = getStudentTotalFee(student)
  const configuredInstallments = Array.isArray(student?.installmentSchedule) && student.installmentSchedule.length
    ? student.installmentSchedule
@@ -1663,17 +1665,16 @@ const handleLogoutConfirm = async () => {
                       </div>
                     ) : null}
                   </div>
-                  <div className="student-new-profile-header-avatar" aria-hidden="true">
-                    <CircleUserRound size={30} strokeWidth={1.9} />
-                  </div>
+                  <div className="student-new-profile-header-avatar" aria-hidden="true">{profileInitials}</div>
                   <div className="student-new-profile-header-copy">
                     <p className="student-new-dashboard-kicker">STUDENT PROFILE</p>
                     <h1>{displayName}</h1>
                     <div className="student-new-profile-header-meta">
-                      <span>Student ID: {student?.studentId || '-'}</span>
+                      <span>{student?.studentId || '-'}</span><i /><span>Student</span><i /><span className="student-new-profile-status">{studentStatus}</span>
                       <span>{qualification}{passedOutYear ? <> <b>•</b> {passedOutYear}</> : null}</span>
                     </div>
                   </div>
+                  <button type="button" className="student-new-profile-change-password" onClick={() => navigate('/forgot-password')}>Change Password <ChevronRight size={16} /></button>
                 </div>
 
                 <div className="student-new-profile-layout">
