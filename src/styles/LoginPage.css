@@ -1886,3 +1886,238 @@
     display: none;
   }
 }
+
+/* Keep the primary login layout compact and consistent on small screens. */
+@media (max-width: 720px) {
+  .auth-shell:has(> .auth-card.login-page:not(.forgot-page)) {
+    padding: 0;
+  }
+
+  .auth-card.login-shell.login-page:not(.forgot-page) {
+    width: 100%;
+    min-height: 100svh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .login-page .login-form-panel {
+    width: 100%;
+    min-height: 100svh;
+    box-sizing: border-box;
+    padding: clamp(22px, 6vw, 34px) clamp(16px, 6vw, 28px) clamp(20px, 5vw, 30px);
+    gap: clamp(8px, 2.5vw, 12px);
+  }
+
+  .login-page:not(.forgot-page) .login-topbar,
+  .login-page:not(.forgot-page) .login-copy,
+  .login-page:not(.forgot-page) .login-form {
+    width: 100%;
+    max-width: 470px;
+  }
+
+  .login-page .login-brand-icon {
+    width: auto;
+    height: clamp(80px, 25vw, 85px);
+  }
+
+  .login-page .login-copy {
+    margin-top: clamp(4px, 2vw, 10px);
+    gap: 5px;
+  }
+
+  .login-page .login-copy h2 {
+    font-size: clamp(1.45rem, 6.5vw, 1.75rem);
+    line-height: 1.12;
+  }
+
+  .login-page .login-copy p {
+    max-width: 100%;
+    font-size: clamp(0.8rem, 3.5vw, 0.9rem);
+    line-height: 1.4;
+  }
+
+  .login-page .login-form {
+    gap: clamp(10px, 3vw, 14px);
+  }
+
+  .login-page {
+    --login-field-height: clamp(46px, 12.5vw, 52px);
+    --login-icon-width: clamp(34px, 10vw, 42px);
+    --login-toggle-width: clamp(38px, 11vw, 46px);
+  }
+
+  .login-page .form-field {
+    gap: 5px;
+  }
+
+  .login-page .form-field > span {
+    font-size: clamp(0.78rem, 3.4vw, 0.86rem);
+    line-height: 1.25;
+  }
+
+  .login-page .field-with-icon {
+    width: 100%;
+    min-height: var(--login-field-height);
+    height: var(--login-field-height);
+    box-sizing: border-box;
+    border-radius: 12px;
+    padding: 0 10px;
+  }
+
+  .login-page .password-field {
+    padding: 0 var(--login-toggle-width) 0 10px;
+  }
+
+  .login-page .login-input,
+  .login-page .password-field .login-input {
+    min-height: calc(var(--login-field-height) - 2px);
+    height: calc(var(--login-field-height) - 2px);
+    font-size: 0.92rem;
+  }
+
+  .login-page .login-form .password-toggle {
+    width: var(--login-toggle-width);
+    min-width: var(--login-toggle-width);
+    border-radius: 0 12px 12px 0;
+  }
+
+  .login-page .login-primary {
+    min-height: clamp(44px, 12vw, 50px);
+    margin-top: clamp(4px, 2vw, 8px);
+    border-radius: 12px;
+    font-size: 0.94rem;
+  }
+
+  .login-page .login-footer-links {
+    gap: 6px;
+    font-size: 0.82rem;
+  }
+}
+
+/* Keep the forgot-password form aligned and comfortably sized on mobile. */
+@media (max-width: 720px) {
+  .auth-shell:has(> .auth-card.forgot-page) {
+    padding: 0;
+    place-items: stretch;
+  }
+
+  .auth-card.forgot-page.auth-route-full-page {
+    width: 100%;
+    min-height: 100svh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .forgot-page .forgot-form-panel:not(.forgot-success-panel) {
+    width: 100%;
+    min-height: 100svh;
+    box-sizing: border-box;
+    justify-content: center;
+    align-items: center;
+    padding: clamp(20px, 5vh, 36px) clamp(16px, 6vw, 28px);
+    gap: clamp(8px, 2.5vw, 14px);
+  }
+
+  .forgot-page .forgot-topbar {
+    align-self: center;
+    margin: 0 0 clamp(4px, 2vw, 12px);
+  }
+
+  .forgot-page .forgot-brand-logo {
+    width: auto;
+    height: clamp(58px, 18vw, 72px);
+    max-width: min(78vw, 280px);
+    object-fit: contain;
+    transform: translateY(-20px);
+  }
+
+  .forgot-page .forgot-copy:not(.forgot-success-copy),
+  .forgot-page .forgot-form {
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .forgot-page .forgot-copy:not(.forgot-success-copy) {
+    align-self: stretch;
+    gap: clamp(5px, 1.8vw, 9px);
+    margin: 0;
+    text-align: left;
+  }
+
+  .forgot-page .forgot-kicker {
+    font-size: clamp(0.7rem, 3vw, 0.78rem);
+    line-height: 1.2;
+    letter-spacing: 0.16em;
+  }
+
+  .forgot-page .forgot-copy:not(.forgot-success-copy) h2 {
+    font-size: clamp(1.7rem, 7.5vw, 2.15rem);
+    line-height: 1.1;
+  }
+
+  .forgot-page .forgot-copy p:not(.forgot-kicker) {
+    max-width: 100%;
+    font-size: clamp(0.86rem, 3.7vw, 0.96rem);
+    line-height: 1.45;
+  }
+
+  .forgot-page .forgot-form {
+    align-self: stretch;
+    gap: clamp(10px, 3vw, 14px);
+    margin-top: 0;
+  }
+
+  .forgot-page .forgot-form .form-field {
+    gap: 5px;
+  }
+
+  .forgot-page .forgot-form .form-field > span {
+    font-size: clamp(0.78rem, 3.4vw, 0.84rem);
+    line-height: 1.25;
+  }
+
+  .forgot-page .forgot-form .field-with-icon {
+    width: 100%;
+    min-height: clamp(46px, 12.5vw, 52px);
+    height: clamp(46px, 12.5vw, 52px);
+    box-sizing: border-box;
+    padding: 0 10px;
+    border-radius: 12px;
+  }
+
+  .forgot-page .forgot-form .field-icon {
+    width: clamp(28px, 8vw, 34px);
+    min-width: clamp(28px, 8vw, 34px);
+  }
+
+  .forgot-page .forgot-form .login-input {
+    min-height: calc(clamp(46px, 12.5vw, 52px) - 2px);
+    height: calc(clamp(46px, 12.5vw, 52px) - 2px);
+    padding: 0 8px;
+    font-size: 0.92rem;
+  }
+
+  .forgot-page .forgot-form .login-primary {
+    width: 100%;
+    min-height: clamp(44px, 12vw, 50px);
+    margin-top: 0;
+    border-radius: 12px;
+    font-size: 0.94rem;
+  }
+
+  .forgot-page .forgot-back-link {
+    align-self: flex-start;
+    margin-top: 2px;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+
+  .forgot-page .forgot-form .form-message {
+    margin: 0;
+    padding: 9px 11px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+}
