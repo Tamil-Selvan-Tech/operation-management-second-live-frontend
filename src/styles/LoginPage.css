@@ -1734,6 +1734,47 @@
   }
 }
 
+/* Full-page authentication routes must reach the viewport edge.  The shared
+   .panel/.auth-card styles and responsive rules otherwise reintroduce a
+   rounded outer frame around the login artwork. */
+html:has(.auth-shell .auth-card.login-page),
+body:has(.auth-shell .auth-card.login-page),
+#root:has(.auth-shell .auth-card.login-page),
+.auth-shell.auth-route-shell,
+.auth-shell.auth-route-shell > .auth-card.login-shell.login-page,
+.auth-shell.auth-route-shell > .auth-card.login-shell.login-page::before,
+.auth-shell.auth-route-shell > .auth-card.login-shell.login-page::after,
+.auth-shell.auth-route-shell > .auth-card.forgot-page.auth-route-full-page,
+.auth-shell.auth-route-shell > .auth-card.forgot-page.auth-route-full-page::before {
+  border-radius: 0 !important;
+}
+
+.auth-shell.auth-route-shell {
+  width: 100%;
+  min-height: 100dvh;
+  padding: 0 !important;
+  place-items: stretch;
+}
+
+.auth-shell.auth-route-shell > .auth-card.login-shell.login-page,
+.auth-shell.auth-route-shell > .auth-card.forgot-page.auth-route-full-page {
+  width: 100% !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.auth-shell.auth-route-shell .login-visual-panel {
+  padding: 0 !important;
+}
+
+.auth-shell.auth-route-shell .login-visual-image {
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+
 /* Keep the Login and Forgot Password outer page containers full-screen and square
    at every viewport size. Inner controls retain their existing corner radii. */
 .auth-shell:has(> .auth-card.login-page) {
