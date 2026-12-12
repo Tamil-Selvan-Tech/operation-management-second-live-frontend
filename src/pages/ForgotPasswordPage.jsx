@@ -127,8 +127,9 @@ export function ForgotPasswordPage() {
     <Card className="auth-card login-shell login-page forgot-page auth-route-full-page">
       <section className={`login-form-panel forgot-form-panel ${sentEmail ? 'forgot-success-panel' : ''}`}>
         <div className="forgot-topbar">
-          <img className="forgot-brand-logo" src="/logo1.JPG" alt="CISPRO logo" />
-          <div className="forgot-brand-copy" />
+          <div className="login-brand-pill">
+            <img className="login-brand-icon" src="/logo1.JPG" alt="CISPRO logo" />
+          </div>
         </div>
 
         {sentEmail ? (
