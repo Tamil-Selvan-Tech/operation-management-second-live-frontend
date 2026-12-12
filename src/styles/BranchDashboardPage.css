@@ -10499,6 +10499,124 @@ body.branch-notification-menu-open .main-area {
   transform: translateX(4px);
 }
 
+.branch-notification-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.48);
+}
+
+.branch-notification-modal {
+  width: min(620px, 100%);
+  max-height: min(720px, calc(100vh - 40px));
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
+}
+
+.branch-notification-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.branch-notification-modal-header h2 {
+  margin: 5px 0 0;
+  color: #0f172a;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.branch-notification-modal-close {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #dbe4ee;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569;
+  cursor: pointer;
+}
+
+.branch-notification-modal-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.branch-notification-modal-details > div,
+.branch-notification-modal-message {
+  padding: 13px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.branch-notification-modal-details span,
+.branch-notification-modal-message span {
+  display: block;
+  margin-bottom: 5px;
+  color: #64748b;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.branch-notification-modal-details strong {
+  display: block;
+  color: #0f172a;
+  font-size: 0.93rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.branch-notification-modal-message {
+  margin-top: 12px;
+}
+
+.branch-notification-modal-message p {
+  margin: 0;
+  color: #334155;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.branch-notification-modal-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  height: 38px;
+  margin-top: 18px;
+  padding: 0 16px;
+  border: 1px solid #0f766e;
+  border-radius: 9px;
+  background: #0f9d91;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .branch-notification-modal-backdrop { padding: 12px; }
+  .branch-notification-modal { padding: 18px; border-radius: 16px; max-height: calc(100vh - 24px); }
+  .branch-notification-modal-details { grid-template-columns: 1fr; gap: 9px; margin-top: 16px; }
+}
+
 .branch-notifications-filters {
   display: grid;
   grid-template-columns: minmax(240px, 380px) 230px 190px;
@@ -15297,6 +15415,35 @@ body.branch-notification-menu-open .main-area {
   border-left: 1px solid #dbe4f0;
 }
 
+/* Keep only the Leave Management parent arrow anchored at the far edge. */
+.branch-dashboard-app-shell .super-admin-sidebar-item.branch-leave-management-sidebar-item {
+  grid-template-columns: 24px minmax(0, 1fr) 20px;
+  align-items: center;
+  min-width: 0;
+  overflow: visible;
+}
+
+.branch-dashboard-app-shell .super-admin-sidebar-item.branch-leave-management-sidebar-item > span:not(.super-admin-sidebar-icon) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch-dashboard-app-shell .super-admin-sidebar-item.branch-leave-management-sidebar-item > svg:last-child {
+  width: 16px;
+  min-width: 16px;
+  flex: 0 0 16px;
+  justify-self: end;
+  margin: 0;
+}
+
+.branch-dashboard-app-shell .super-admin-sidebar-subitem.branch-sales-admin-leave-request-subitem > span:not(.super-admin-sidebar-subitem-icon) {
+  max-width: 190px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
 .branch-dashboard-sidebar-flyout .branch-sidebar-nested-items {
   margin-left: 10px;
   padding-left: 8px;
@@ -15650,6 +15797,99 @@ body.branch-notification-menu-open .main-area {
 .installment-delete-actions,
 .course-module-delete-modal .branch-modal-actions,
 .branch-success-modal.super-admin-logout-modal .branch-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+.course-confirmation-modal {
+  position: relative;
+  width: min(430px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 30px;
+  border: 1px solid #dbe7f5;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(15, 35, 65, 0.22);
+  text-align: left;
+}
+
+.course-confirmation-modal .branch-modal-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.course-confirmation-kicker {
+  margin: 0 0 10px;
+  color: #2563eb;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.course-confirmation-modal h2 {
+  margin: 0 42px 10px 0;
+  color: #173d6c;
+  font-size: 1.28rem;
+  line-height: 1.3;
+}
+
+.course-confirmation-description,
+.course-confirmation-supporting {
+  margin: 0;
+  color: #334155;
+  line-height: 1.55;
+}
+
+.course-confirmation-description {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.course-confirmation-supporting {
+  margin-top: 8px;
+  color: #647991;
+  font-size: 0.84rem;
+}
+
+.course-confirmation-modal .branch-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.course-confirmation-modal .branch-modal-cancel,
+.course-confirmation-modal .branch-modal-submit {
+  min-height: 40px;
+  padding: 0 17px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.course-confirmation-modal .branch-modal-cancel {
+  border: 1px solid #cbd8ea;
+  background: #ffffff;
+  color: #435574;
+}
+
+.course-confirmation-modal .branch-modal-submit {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
+}
+
+.course-confirmation-modal .branch-modal-submit.is-danger {
+  border-color: #2563eb;
+  background: #2563eb;
+}
+
+@media (max-width: 520px) {
+  .course-confirmation-modal { padding: 24px 20px; }
+  .course-confirmation-modal .branch-modal-actions { flex-direction: column-reverse; }
+  .course-confirmation-modal .branch-modal-cancel,
+  .course-confirmation-modal .branch-modal-submit { width: 100%; }
+}
 
 /* Keep the faculty name and chevron together without reserving a large empty header slot. */
 .faculty-profile-trigger {
