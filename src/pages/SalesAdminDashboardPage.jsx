@@ -17,6 +17,7 @@ import { SalesAdminUploadsPage } from './SalesAdminUploadsPage'
 import SalesAdminLeaveManagementPage from './SalesAdminLeaveManagementPageV13'
 import SalesAdminCalendarPage from './SalesAdminCalendarPage'
 import { UploadProgressIndicator } from '../components/UploadProgressIndicator'
+import { CallAnalytics } from '../components/CallAnalytics'
 import { positionCollapsedSidebarOverlays } from '../utils/sidebarLayout'
 import '../styles/SuperAdminDashboardPage.css'
 import '../styles/SalesAdminDashboardPage.css'
@@ -415,7 +416,7 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
                   </article>
 
                 </section>
-
+                <CallAnalytics />
               </section>
             )}
           </main>

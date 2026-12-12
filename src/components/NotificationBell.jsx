@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, X } from 'lucide-react'
+import { Bell, PhoneIncoming, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/useAuth'
 import { getNotificationItems, getUnreadNotificationCount } from '../data/notificationsData'
 import { request } from '../services/apiClient'
+import { getIncomingCalls, INCOMING_CALL_EVENT, markIncomingCallRead } from '../lib/incomingCallStore'
 import { filterNotificationsForDisplay, getNotifications, isNotificationAvailable, unwrapNotifications } from '../services/notificationService'
 
 export function NotificationBell({ targetUserId = '', readOnlyView = false, onViewAll }) {
@@ -13,6 +14,7 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
   const [remoteItems, setRemoteItems] = useState([])
+  const [incomingCalls, setIncomingCalls] = useState(() => import.meta.env.DEV ? getIncomingCalls() : [])
   const [error, setError] = useState('')
   const remoteLoadRef = useRef(null)
   const roleKey = String(role).toUpperCase().replace(/[^A-Z0-9]+/g, '_')
@@ -21,11 +23,18 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
   const isRemoteNotifications = roleKey === 'STUDENT' || isSalesAdmin || isScopedSalesAdmin
   const isStudent = roleKey === 'STUDENT'
   const availableRemoteItems = isRemoteNotifications ? filterNotificationsForDisplay(remoteItems) : []
-  const notificationItems = isRemoteNotifications ? availableRemoteItems : getNotificationItems(role)
+  const callItems = import.meta.env.DEV && isSalesAdmin ? incomingCalls.map((call) => ({ id: `call-${call.id}`, kind: 'incoming-call', title: 'Incoming Call', message: `${call.customerName} · ${call.phoneNumber}`, time: call.createdAt ? new Date(call.createdAt).toLocaleString() : `${call.callDate} ${call.callTime}`, icon: PhoneIncoming, tone: 'blue', featured: !call.isRead, callId: call.id, read: call.isRead })) : []
+  const notificationItems = isRemoteNotifications ? [...callItems, ...availableRemoteItems] : getNotificationItems(role)
   const visibleItems = ((isSalesAdmin || isScopedSalesAdmin) ? notificationItems.filter(item => !item.read) : notificationItems).slice(0, isRemoteNotifications ? 3 : 2)
   const unreadCount = isRemoteNotifications
-    ? remoteItems.filter(item => !item.read && isNotificationAvailable(item)).length
+    ? callItems.filter(item => !item.read).length + remoteItems.filter(item => !item.read && isNotificationAvailable(item)).length
     : getUnreadNotificationCount(role)
+
+  useEffect(() => {
+    const onIncomingCallChange = () => setIncomingCalls(getIncomingCalls())
+    window.addEventListener(INCOMING_CALL_EVENT, onIncomingCallChange)
+    return () => window.removeEventListener(INCOMING_CALL_EVENT, onIncomingCallChange)
+  }, [])
 
   useEffect(() => {
     if (!isRemoteNotifications) return undefined
@@ -187,6 +196,11 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
                   onClick={() => {
                     setIsOpen(false)
                     if (isRemoteNotifications) {
+                      if (item.kind === 'incoming-call') {
+                        markIncomingCallRead(item.callId)
+                        navigate(`/dashboard/sales-admin/calls/${encodeURIComponent(item.callId)}`)
+                        return
+                      }
                       if (!readOnlyView) void markRead([item.id])
                       openStudentNotification(item)
                     } else navigate(isSalesAdmin ? '/dashboard/sales-admin/notifications' : '/notifications')

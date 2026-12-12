@@ -19,6 +19,7 @@ import {
   clearPendingLoginEmail,
   loadPendingLoginEmail,
 } from '../lib/session'
+import { IncomingCallManager } from '../components/IncomingCallManager'
 
 const lazyNamed = (loader, exportName) =>
   Object.assign(
@@ -91,6 +92,7 @@ const FacultyStudentExamReportPage = lazyNamed(() => import('../pages/FacultyStu
 const StudentExamsPage = lazyNamed(() => import('../pages/StudentExamsPage'), 'StudentExamsPage')
 const FacultySkillsUpgradePage = lazyNamed(() => import('../pages/FacultySkillsUpgradePage'), 'FacultySkillsUpgradePage')
 const FacultySkillDevelopmentPage = lazyNamed(() => import('../pages/FacultySkillDevelopmentPage'), 'FacultySkillDevelopmentPage')
+const CallDetailsPage = lazyNamed(() => import('../pages/CallDetailsPage'), 'CallDetailsPage')
 
 function BranchStudent360Route() {
   const { studentId = '' } = useParams()
@@ -137,6 +139,7 @@ const routeChunks = [
   StudentExamsPage,
   FacultySkillsUpgradePage,
   FacultySkillDevelopmentPage,
+  CallDetailsPage,
 ]
 
 function preloadRouteChunks() {
@@ -365,6 +368,7 @@ export function AppRouter() {
 
   return (
     <BrowserRouter>
+      <IncomingCallManager />
       <Suspense fallback={<LoadingPage />}>
         <Routes>
           <Route path="/" element={<RootRoute />} />
@@ -505,6 +509,7 @@ export function AppRouter() {
             <Route path="/dashboard/sales-admin/notifications" element={<SalesAdminDashboardPage />} />
             <Route path="/dashboard/sales-admin/admissions" element={<SalesAdminDashboardPage />} />
             <Route path="/dashboard/sales-admin/profile" element={<SalesAdminDashboardPage />} />
+            <Route path="/dashboard/sales-admin/calls/:callId" element={<CallDetailsPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundRoute />} />

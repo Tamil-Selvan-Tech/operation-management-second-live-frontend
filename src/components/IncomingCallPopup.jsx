@@ -1,0 +1,5 @@
+import { X } from 'lucide-react'
+export function IncomingCallPopup({ call, onClose, onView }) {
+  if (!call) return null
+  return <section className="incoming-call-popup" role="status" aria-labelledby="incoming-call-title"><button type="button" className="incoming-call-close" onClick={onClose} aria-label="Dismiss incoming call"><X size={16} /></button><div className="incoming-call-topline"><span><i className="incoming-call-pulse" />Incoming Call</span><time>{call.callDate} · {call.callTime}</time></div><div className="incoming-call-main"><div className="incoming-call-avatar" aria-hidden="true">{String(call.customerName || '?').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</div><div className="incoming-call-person"><h2 id="incoming-call-title">{call.customerName || 'Unknown Customer'}</h2><p>{call.phoneNumber}</p></div><div className="incoming-call-lead"><span>{call.leadType || 'New Lead'}</span>{call.leadId ? <strong>{call.leadId}</strong> : null}</div></div><button type="button" className="incoming-call-view-button" onClick={onView}>{call.leadId ? 'View Lead' : 'View Call'}</button></section>
+}
