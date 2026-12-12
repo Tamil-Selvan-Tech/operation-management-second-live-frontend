@@ -237,6 +237,11 @@
   filter: drop-shadow(0 6px 10px rgba(15, 75, 184, 0.1));
 }
 
+.forgot-page .forgot-topbar {
+  align-self: center;
+  justify-content: center;
+}
+
 .forgot-brand-copy {
   display: grid;
   gap: 2px;
@@ -1729,6 +1734,27 @@
   }
 }
 
+/* Keep the Login and Forgot Password outer page containers full-screen and square
+   at every viewport size. Inner controls retain their existing corner radii. */
+.auth-shell:has(> .auth-card.login-page) {
+  width: 100%;
+  min-height: 100dvh;
+  padding: 0;
+  place-items: stretch;
+  background: #ffffff;
+}
+
+.auth-card.login-shell.login-page,
+.auth-card.forgot-page.auth-route-full-page {
+  width: 100%;
+  min-width: 100%;
+  min-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #ffffff;
+}
+
 @media (max-width: 374px) {
   .forgot-form-panel {
     padding-right: 16px;
@@ -2130,5 +2156,19 @@
     padding: 9px 11px;
     font-size: 0.8rem;
     line-height: 1.4;
+  }
+}
+
+/* Keep only the mobile Login and Forgot Password routes fixed to the viewport. */
+@media (max-width: 720px) {
+  html:has(.auth-shell .auth-card.login-page),
+  body:has(.auth-shell .auth-card.login-page),
+  #root:has(.auth-shell .auth-card.login-page),
+  .auth-shell:has(> .auth-card.login-page),
+  .auth-card.login-shell.login-page,
+  .auth-card.forgot-page.auth-route-full-page {
+    height: 100svh;
+    min-height: 100svh;
+    overflow: hidden;
   }
 }
