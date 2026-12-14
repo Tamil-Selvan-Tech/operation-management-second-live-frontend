@@ -2900,9 +2900,6 @@ body.student-notification-menu-open .student-new-content { overscroll-behavior: 
 .student-course-status-icon { display: grid; place-items: center; width: 20px; height: 20px; color: #8794a8; font-size: 15px; font-weight: 800; }
 .student-course-status-icon.is-completed { color: #16805a; }
 .student-course-status-icon.is-in_progress { color: #c47a16; }
-.student-course-loading { display: grid; gap: 14px; }
-.student-course-loading span { display: block; height: 76px; border: 1px solid #e2e8f0; background: linear-gradient(90deg, #f3f6fa 25%, #e9eef5 50%, #f3f6fa 75%); background-size: 200% 100%; animation: student-course-shimmer 1.2s linear infinite; }
-@keyframes student-course-shimmer { to { background-position: -200% 0; } }
 .student-attendance-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }.student-attendance-summary > div { padding: 13px; border: 1px solid #edf1f6; background: #f8fafc; }.student-attendance-summary small { display: block; color: #8794a8; font-size: 9px; font-weight: 800; letter-spacing: .08em; }.student-attendance-summary strong { display: block; margin-top: 5px; color: #142644; font-size: 20px; }
 .student-attendance-course-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin: 20px 0 12px; padding: 0; }.student-attendance-course-bar > div { display: grid; gap: 6px; min-width: 0; }.student-attendance-course-bar small, .student-attendance-student-count span { color: #718096; font-size: 10px; font-weight: 800; letter-spacing: .08em; }.student-attendance-course-bar strong { color: #142644; font-size: 17px; font-weight: 650; }.student-attendance-batch-field { min-width: 190px !important; }.student-attendance-batch-field span { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; color: #1e3a8a; background: #fff; font-size: 12px; font-weight: 700; }.student-attendance-student-count { display: grid; gap: 5px; margin: 0 0 10px; }.student-attendance-student-count strong { color: #142644; font-size: 16px; }
 .student-attendance-tabs { display: flex; justify-content: flex-end; gap: 6px; margin: 0 0 18px; border-bottom: 0; }.student-attendance-tabs button { padding: 9px 15px; border: 0; border-radius: 9px; background: #f8fafc; color: #718096; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }.student-attendance-tabs button.is-active { color: #fff; background: #2563eb; box-shadow: none; }
@@ -3293,3 +3290,480 @@ body.student-notification-menu-open .student-new-content { overscroll-behavior: 
 }
 
 
+
+/* ==========================================
+   FEES & PAYMENTS - MOBILE RESPONSIVE
+   320px TO 1024px
+========================================== */
+
+/* Main container */
+
+.student-new-payment-page {
+  width: 100%;
+  max-width: 1400px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Payment heading */
+
+.student-new-payment-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.student-new-payment-heading h1 {
+  font-size: clamp(21px, 3vw, 32px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* Summary cards */
+
+.student-new-payment-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+
+.student-new-payment-summary > div {
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 110px;
+  padding: 14px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.student-new-payment-summary span,
+.student-new-payment-summary small {
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.student-new-payment-summary strong {
+  font-size: clamp(17px, 2vw, 23px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Payment progress */
+
+.student-new-payment-progress {
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+}
+
+.student-new-payment-progress i {
+  max-width: 100%;
+}
+
+/* Payment details */
+
+.student-new-payment-card {
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  margin-top: 16px;
+  box-sizing: border-box;
+}
+
+.student-new-payment-card h2 {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+/* Payment history */
+
+.student-new-payment-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+}
+
+.student-new-payment-table-wrap table {
+  min-width: 720px;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.student-new-payment-table-wrap th,
+.student-new-payment-table-wrap td {
+  padding: 11px 12px;
+  vertical-align: middle;
+}
+
+/* Receipt button */
+
+.student-new-receipt-button {
+  min-height: 38px;
+  padding: 8px 12px;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* Payment status */
+
+.student-new-payment-badge,
+.student-new-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  font-size: 11px;
+}
+
+/* Next payment */
+
+.student-new-next-payment {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.student-new-next-payment > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Course tabs */
+
+.student-payment-course-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: visible;
+}
+
+.student-payment-course-tabs button {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.student-payment-course-tabs strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   TABLET: 769px - 1024px
+========================================== */
+
+@media (min-width: 769px) and (max-width: 1024px) {
+
+  .student-new-payment-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+}
+
+/* ==========================================
+   MOBILE: 561px - 768px
+========================================== */
+
+@media (max-width: 768px) {
+
+  .student-new-content {
+    min-width: 0;
+    padding: 16px 12px;
+  }
+
+  .student-new-payment-heading {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .student-new-payment-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .student-new-payment-card {
+    padding: 14px;
+  }
+
+  .student-new-next-payment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================
+   STANDARD MOBILE: 361px - 560px
+========================================== */
+
+@media (max-width: 560px) {
+
+  .student-new-payment-page {
+    padding: 8px 0 22px;
+  }
+
+  .student-new-payment-heading h1 {
+    font-size: 23px;
+  }
+
+  .student-new-payment-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .student-new-payment-summary > div {
+    min-height: 100px;
+    padding: 12px 10px;
+  }
+
+  .student-new-payment-summary strong {
+    font-size: 18px;
+    margin: 7px 0 4px;
+  }
+
+  .student-new-payment-summary span,
+  .student-new-payment-summary small {
+    font-size: 11px;
+  }
+
+  .student-new-payment-card {
+    padding: 12px;
+  }
+
+  .student-new-next-payment {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .student-new-payment-heading p {
+    font-size: 12px;
+  }
+}
+
+/* ==========================================
+   SMALL MOBILE: 320px - 360px
+========================================== */
+
+@media (max-width: 360px) {
+
+  .student-new-content {
+    padding: 12px 8px;
+  }
+
+  .student-new-payment-summary {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .student-new-payment-summary > div {
+    min-height: 90px;
+  }
+
+  .student-new-payment-card {
+    padding: 10px;
+  }
+
+  .student-new-payment-heading h1 {
+    font-size: 21px;
+  }
+
+  .student-new-receipt-button {
+    font-size: 11px;
+    padding: 7px 9px;
+  }
+}
+
+/* =========================================
+   EXAMS & RESULTS - MOBILE RESPONSIVE
+   ========================================= */
+
+@media (max-width: 768px) {
+  .student-new-content {
+    width: 100%;
+    min-width: 0;
+    padding: 14px 10px;
+    box-sizing: border-box;
+  }
+
+  .student-new-exams-intro {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 16px;
+  }
+
+  .student-new-exams-intro h1 {
+    font-size: clamp(24px, 5vw, 30px);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .student-new-exams-intro p:last-child {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .student-exam-course-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    padding-bottom: 14px;
+  }
+
+  .student-exam-course-tabs button {
+    flex: 1 1 210px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 10px 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+
+  .student-new-academic-test-subnav {
+    margin-left: 12px;
+    padding-left: 8px;
+  }
+
+  .student-new-academic-test-subnav button {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 380px) {
+  .student-new-content {
+    padding: 12px 8px;
+  }
+
+  .student-exam-course-tabs button {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  .student-new-exams-intro h1 {
+    font-size: 23px;
+  }
+}
+
+/* Points 96-97: final mobile typography pass for the Student shell. */
+@media (max-width: 768px) {
+  .student-new-content { font-size: clamp(12px, 1.9vw, 14px); overflow-x: hidden; }
+  .student-new-content h1 { font-size: clamp(21px, 5.5vw, 29px); line-height: 1.18; }
+  .student-new-content h2 { font-size: clamp(16px, 4.4vw, 22px); line-height: 1.25; }
+  .student-new-content h3 { font-size: clamp(14px, 3.8vw, 18px); line-height: 1.3; }
+  .student-new-content p { font-size: clamp(11px, 2.35vw, 14px); line-height: 1.45; }
+  .student-new-content small, .student-new-content label { font-size: clamp(10px, 2vw, 12px); }
+  .student-new-dashboard-kicker { font-size: clamp(9px, 1.9vw, 11px); }
+  .student-dashboard-welcome h1, .student-new-page-heading h1, .student-course-page-heading h1, .student-new-payment-heading h1 { font-size: clamp(21px, 5.5vw, 29px); }
+  .student-dashboard-welcome p:not(.student-new-dashboard-kicker), .student-new-page-heading p:last-child { font-size: clamp(11px, 2.4vw, 14px); }
+  .student-dashboard-summary-card { min-height: 100px; padding: 13px; gap: 10px; }
+  .student-dashboard-summary-card strong { font-size: clamp(15px, 4vw, 19px); }
+  .student-dashboard-summary-card > div > span, .student-dashboard-panel-heading button { font-size: clamp(10px, 2.2vw, 12px); }
+  .student-dashboard-panel { padding: 14px; }
+  .student-dashboard-panel-heading { gap: 10px; margin-bottom: 13px; }
+  .student-dashboard-panel-heading h2 { font-size: clamp(15px, 4vw, 18px); }
+  .student-dashboard-class, .student-dashboard-learning { font-size: clamp(11px, 2.4vw, 13px); }
+  .student-dashboard-class strong, .student-dashboard-learning strong { font-size: clamp(14px, 3.7vw, 17px); }
+  .student-dashboard-table > div { gap: 8px; padding: 10px 0; }
+  .student-dashboard-table span { font-size: clamp(11px, 2.35vw, 13px); }
+  .student-dashboard-table small { font-size: clamp(9px, 1.9vw, 11px); }
+  .student-new-payment-summary > div, .student-new-payment-card, .student-new-next-payment { padding: 13px; }
+  .student-new-payment-summary strong { font-size: clamp(18px, 5vw, 23px); }
+  .student-new-payment-summary span, .student-new-payment-summary small, .student-new-payment-heading p { font-size: clamp(10px, 2.2vw, 12px); }
+  .student-new-payment-card h2 { font-size: clamp(15px, 4vw, 18px); }
+  .student-new-payment-table-wrap table { font-size: clamp(10px, 2.1vw, 12px); }
+  .student-new-payment-table-wrap th, .student-new-payment-table-wrap td { padding: 10px 12px; }
+  .student-new-payment-table-wrap th { font-size: clamp(9px, 1.8vw, 11px); }
+  .student-course-summary-grid > div { min-height: 92px; padding: 13px; }
+  .student-course-summary-grid > div > strong { font-size: clamp(14px, 3.8vw, 17px); }
+  .student-course-content { padding: 14px; }
+  .student-course-section-heading { margin-bottom: 14px; }
+  .student-course-section-heading h2 { font-size: clamp(18px, 4.6vw, 24px); }
+  .student-course-module-toggle { min-height: 62px; padding: 12px 14px; gap: 10px; }
+  .student-course-module-number { flex-basis: 38px; width: 38px; height: 38px; font-size: 13px; }
+  .student-course-module-title { gap: 4px; padding-left: 10px; }
+  .student-course-module-toggle strong { font-size: clamp(13px, 3.4vw, 17px); }
+  .student-course-module-meta b { font-size: clamp(12px, 3vw, 15px); }
+  .student-course-submodule-list > div { min-height: 46px; padding: 8px 11px; }
+  .student-course-submodule-list strong { font-size: clamp(11px, 2.6vw, 14px); }
+  .student-course-submodule-list small { font-size: clamp(9px, 2vw, 11px); }
+  .student-attendance-course-bar strong, .student-attendance-student-count strong { font-size: clamp(14px, 3.7vw, 17px); }
+  .student-attendance-tabs button { padding: 8px 11px; font-size: clamp(10px, 2.1vw, 12px); }
+
+  .student-new-logout-overlay { padding: 10px; }
+  .student-new-logout-modal { width: min(100%, 360px); box-sizing: border-box; padding: 34px 14px 16px; border-radius: 24px; }
+  .student-new-logout-close { top: 12px; right: 12px; width: 36px; height: 36px; }
+  .student-new-logout-content { padding: 0 clamp(6px, 4vw, 18px); }
+  .student-new-logout-content h2 { font-size: clamp(17px, 5vw, 21px); line-height: 1.25; overflow-wrap: anywhere; }
+  .student-new-logout-actions { gap: 8px; margin-top: 18px; }
+  .student-new-logout-cancel, .student-new-logout-confirm { min-height: 46px; padding: 0 8px; border-radius: 11px; font-size: clamp(12px, 3.6vw, 14px); }
+}
+
+@media (max-width: 360px) {
+  .student-new-logout-modal { padding: 32px 10px 14px; border-radius: 22px; }
+  .student-new-logout-content { padding: 0 4px; }
+  .student-new-logout-actions { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .student-new-logout-cancel, .student-new-logout-confirm { min-height: 44px; font-size: 12px; }
+}
+
+@media (max-width: 768px) {
+  .student-new-content .academic-student-page h1,
+  .student-new-content .academic-student-test-hero h1 { font-size: clamp(21px, 5.5vw, 28px); line-height: 1.2; }
+  .student-new-content .academic-student-page h2,
+  .student-new-content .academic-student-question-card h2 { font-size: clamp(17px, 4.5vw, 22px); line-height: 1.25; }
+  .student-new-content .academic-student-page p,
+  .student-new-content .academic-student-test-hero span { font-size: clamp(10px, 2.2vw, 13px); line-height: 1.45; }
+  .student-new-content .academic-student-tabs button { font-size: clamp(11px, 2.6vw, 14px); }
+  .student-new-content .academic-student-options b,
+  .student-new-content .academic-student-options span { font-size: clamp(12px, 3vw, 14px); }
+  .student-new-content .academic-student-question-actions button { font-size: clamp(11px, 2.5vw, 13px); }
+}
+
+/* Calendar loading state mirrors the real calendar panel structure. */
+.student-calendar-skeleton { overflow: hidden; padding: 22px; border: 1px solid #e5e7eb; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px rgba(15, 23, 42, .04); }
+.student-calendar-skeleton-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
+.student-calendar-skeleton-title { display: grid; gap: 9px; min-width: 180px; }
+.student-calendar-skeleton-title span, .student-calendar-skeleton-navigation i, .student-calendar-skeleton-navigation b, .student-calendar-skeleton-weekdays span, .student-calendar-skeleton-grid span { display: block; border-radius: 7px; background: linear-gradient(100deg, #edf2f7 20%, #f8fafc 45%, #edf2f7 70%); background-size: 220% 100%; animation: student-calendar-skeleton-shimmer 1.35s linear infinite; }
+.student-calendar-skeleton-title span:first-child { width: 170px; height: 10px; }
+.student-calendar-skeleton-title span:last-child { width: 245px; height: 23px; }
+.student-calendar-skeleton-navigation { display: inline-flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; }
+.student-calendar-skeleton-navigation i { width: 38px; height: 38px; border-radius: 10px; }
+.student-calendar-skeleton-navigation b { width: 110px; height: 30px; }
+.student-calendar-skeleton-weekdays, .student-calendar-skeleton-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.student-calendar-skeleton-weekdays { margin-bottom: 10px; }
+.student-calendar-skeleton-weekdays span { height: 32px; border-radius: 10px; }
+.student-calendar-skeleton-grid span { min-height: 112px; border: 1px solid #edf1f6; border-radius: 14px; }
+@keyframes student-calendar-skeleton-shimmer { to { background-position: -220% 0; } }
+@media (max-width: 768px) {
+  .student-calendar-skeleton { padding: 14px 12px; border-radius: 12px; }
+  .student-calendar-skeleton-head { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .student-calendar-skeleton-title span:last-child { width: min(245px, 70vw); }
+  .student-calendar-skeleton-navigation { width: 100%; box-sizing: border-box; justify-content: space-between; gap: 6px; padding: 4px; }
+  .student-calendar-skeleton-navigation i { width: 42px; height: 42px; flex: 0 0 42px; }
+  .student-calendar-skeleton-navigation b { flex: 1; width: auto; }
+  .student-calendar-skeleton-weekdays, .student-calendar-skeleton-grid { gap: 4px; }
+  .student-calendar-skeleton-weekdays span { height: 28px; border-radius: 6px; }
+  .student-calendar-skeleton-grid span { min-height: clamp(70px, 12vw, 104px); border-radius: 8px; }
+}
+@media (max-width: 360px) {
+  .student-calendar-skeleton { padding-left: 8px; padding-right: 8px; }
+  .student-calendar-skeleton-weekdays, .student-calendar-skeleton-grid { gap: 3px; }
+  .student-calendar-skeleton-grid span { min-height: 68px; }
+}

@@ -1036,11 +1036,10 @@ export function StudentNewDashboardPage() {
      } catch (error) { if (isMounted) setLoadError(error.message || 'Unable to refresh calendar') }
    }
    const timer = setInterval(refreshCalendar, 30000)
-   window.addEventListener('focus', refreshCalendar)
    window.addEventListener('institute-leave-updated', refreshCalendar)
    const refreshSharedAttendance = () => setStudent(current => current ? { ...current, attendanceByDate: { ...(current.attendanceByDate || {}), ...getStudentCalendarAttendance(current) } } : current)
    window.addEventListener('cispro:student-calendar-attendance-changed', refreshSharedAttendance)
-   return () => { isMounted = false; clearInterval(timer); window.removeEventListener('focus', refreshCalendar); window.removeEventListener('institute-leave-updated', refreshCalendar); window.removeEventListener('cispro:student-calendar-attendance-changed', refreshSharedAttendance) }
+   return () => { isMounted = false; clearInterval(timer); window.removeEventListener('institute-leave-updated', refreshCalendar); window.removeEventListener('cispro:student-calendar-attendance-changed', refreshSharedAttendance) }
  }, [])
 
  const courseName = student?.courseName || student?.courseInterested || student?.course?.name || 'Not assigned'
@@ -1765,10 +1764,10 @@ const handleLogoutConfirm = async () => {
             ) : null}
 
             {!isLoading && !loadError && currentSection === 'course' ? (
-              <section className="student-course-page">
+              courseLoading ? <StudentPageSkeleton section="course" /> : <section className="student-course-page">
                 {activeDashboardCourses.length > 1 ? <div className="student-course-course-tabs" role="tablist" aria-label="My courses">{activeDashboardCourses.map((course, index) => { const courseId = String(course.courseId || ''); const isSelected = (selectedCourseDetailsId || String(student?.courseId || student?.course?.id || '')) === courseId; return <button type="button" role="tab" aria-selected={isSelected} className={isSelected ? 'is-active' : ''} key={courseId || index} onClick={() => { if (courseId !== selectedCourseDetailsId) reloadCourse(courseId) }}><small>COURSE {index + 1}</small><strong>{course.courseName}</strong></button> })}</div> : null}
-                <div className="student-course-page-heading"><div><p className="student-new-dashboard-kicker">MY COURSE</p><h1>{courseLoading ? 'Loading course details...' : courseDetails?.course?.name || 'My Course'}</h1></div></div>
-                {courseLoading ? <div className="student-course-loading"><span /><span /><span /><span /><span /></div> : courseError ? <div className="student-attendance-error"><p>Unable to load course details.</p><button type="button" onClick={reloadCourse}>Retry</button></div> : !courseDetails?.course ? <div className="student-dashboard-empty"><p>No course assigned</p></div> : <>
+                <div className="student-course-page-heading"><div><p className="student-new-dashboard-kicker">MY COURSE</p><h1>{courseDetails?.course?.name || 'My Course'}</h1></div></div>
+                {courseError ? <div className="student-attendance-error"><p>Unable to load course details.</p><button type="button" onClick={reloadCourse}>Retry</button></div> : !courseDetails?.course ? <div className="student-dashboard-empty"><p>No course assigned</p></div> : <>
                   <div className="student-course-summary-grid">
                     <div><span className="student-course-summary-label"><BookOpen size={15} />Course</span><strong>{formatValue(courseDetails.course.name)}</strong></div>
                     <div><span className="student-course-summary-label"><GraduationCap size={15} />Faculty</span><strong>{formatValue(courseDetails.faculty?.name)}</strong></div>

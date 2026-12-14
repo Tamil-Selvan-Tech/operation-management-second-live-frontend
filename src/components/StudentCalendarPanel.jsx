@@ -252,10 +252,13 @@ export function StudentCalendarPanel({ student, facultyCalendar = null, external
   if (!calendar.isReady) {
     return (
       <section className="student-new-calendar-page student-new-calendar-loading" aria-busy="true" aria-live="polite">
-        <div className="student-new-calendar-empty">
-          <span className="student-calendar-loading-spinner" aria-hidden="true" />
-          <h2>Loading student calendar</h2>
-          <p>Please wait while the student record is fetched.</p>
+        <div className="student-calendar-skeleton" aria-label="Loading student calendar">
+          <div className="student-calendar-skeleton-head">
+            <div className="student-calendar-skeleton-title"><span /><span /></div>
+            <div className="student-calendar-skeleton-navigation"><i /><b /><i /></div>
+          </div>
+          <div className="student-calendar-skeleton-weekdays">{WEEKDAY_LABELS.map((day) => <span key={day}>{day}</span>)}</div>
+          <div className="student-calendar-skeleton-grid">{Array.from({ length: 35 }, (_, index) => <span key={index} />)}</div>
         </div>
       </section>
     )

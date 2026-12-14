@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Bell, BookOpen, CalendarDays, CheckCheck, ChevronDown, CircleAlert, CircleUserRound, CreditCard, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
+import { Bell, BookOpen, CalendarDays, CheckCheck, ChevronDown, CircleUserRound, CreditCard, ExternalLink, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { request } from '../services/apiClient'
@@ -10,6 +10,27 @@ import '../styles/StudentNewDashboardPage.css'
 import '../styles/StudentNotificationsPage.css'
 
 const formatAcademicNotification = (message) => String(message || '').replace(/from (\d{1,2}):(\d{2}) to (\d{1,2}):(\d{2})/g, (_, startHour, startMinute, endHour, endMinute) => { const format = (hour, minute) => `${String(Number(hour) % 12 || 12).padStart(2, '0')}:${minute} ${Number(hour) >= 12 ? 'PM' : 'AM'}`; return `from ${format(startHour, startMinute)} to ${format(endHour, endMinute)}` })
+
+const notificationCategory = (item) => {
+  const kind = String(item?.kind || '').toUpperCase().replaceAll('-', '_')
+  if (kind === 'STUDENT_DISCONTINUATION' || String(item?.requestDescription || '').toUpperCase().startsWith('DISCONTINUATION_')) return { label: 'Discontinuation', color: 'red' }
+  if (kind.includes('LEAVE')) return { label: 'Leave Update', color: 'amber' }
+  if (kind.includes('ATTENDANCE')) return { label: 'Attendance Update', color: 'green' }
+  return { label: 'Student Update', color: 'blue' }
+}
+
+const formatNotificationDate = (value) => {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(date)
+}
+
+function StudentNotificationSkeleton() {
+  return <div className="student-sales-notification-skeleton" aria-label="Loading notifications" aria-busy="true">
+    {Array.from({ length: 5 }, (_, index) => <div key={index}><i /><span><i /><i /><i /><b /><em /></span><i /></div>)}
+  </div>
+}
 
 export function StudentNotificationsPage() {
   const navigate = useNavigate()
@@ -140,6 +161,7 @@ export function StudentNotificationsPage() {
           <button type="button" className="student-new-sidebar-item" data-tooltip="Course" onClick={() => navigate('/student-new-dashboard')}><span className="student-new-sidebar-icon"><BookOpen size={18} strokeWidth={2.2} /></span><span>Course</span></button>
           <button type="button" className="student-new-sidebar-item" data-tooltip="Calendar" onClick={() => navigate('/student-new-dashboard')}><span className="student-new-sidebar-icon"><CalendarDays size={18} strokeWidth={2.2} /></span><span>Calendar</span></button>
           <button type="button" className="student-new-sidebar-item" data-tooltip="Fees & Payments" onClick={() => navigate('/student-new-dashboard')}><span className="student-new-sidebar-icon"><CreditCard size={18} strokeWidth={2.2} /></span><span>Fees &amp; Payments</span></button>
+          <button type="button" className="student-new-sidebar-item" data-tooltip="Leave Management" onClick={() => navigate('/student-new-dashboard/leave-management')}><span className="student-new-sidebar-icon"><CalendarDays size={18} strokeWidth={2.2} /></span><span>Leave Management</span></button>
           <button type="button" className="student-new-sidebar-item" data-tooltip="Exams & Results" aria-expanded={isExamsExpanded} onClick={() => setIsExamsExpanded((current) => !current)}><span className="student-new-sidebar-icon"><BookOpen size={18} strokeWidth={2.2} /></span><span>Exams &amp; Results</span><ChevronDown className={`student-new-sidebar-chevron ${isExamsExpanded ? 'is-expanded' : ''}`.trim()} size={16} strokeWidth={2.2} aria-hidden="true" /></button>
           {isExamsExpanded ? <div className="student-new-sidebar-subnav"><button type="button" onClick={() => navigate('/student-new-dashboard/exams?tab=tests')}>Tests</button><button type="button" onClick={() => navigate('/student-new-dashboard/exams?tab=assessments')}>Assessments</button><button type="button" onClick={() => navigate('/student-new-dashboard/exams?tab=reports')}>Reports</button></div> : null}
           <button type="button" className="student-new-sidebar-item is-active" data-tooltip="Notifications" aria-current="page"><span className="student-new-sidebar-icon"><Bell size={18} strokeWidth={2.2} /></span><span>Notifications</span></button>
@@ -154,15 +176,18 @@ export function StudentNotificationsPage() {
         <div className="student-notifications-topbar-profile"><NotificationBell /><span className="student-notifications-avatar"><CircleUserRound size={28} /></span><div><strong>{user?.fullName || user?.name || 'Student'}</strong><small>Student</small></div></div>
       </header>
     <header className="student-notifications-header">
-      <div><h1>Notifications</h1><p>You have <strong>{items.length}</strong> notifications{unreadCount ? <> and <strong>{unreadCount}</strong> unread items</> : null}.</p></div>
-      <div className="student-notifications-actions"><button type="button" onClick={() => navigate('/student-new-dashboard')}><ArrowLeft size={16} /> Back to dashboard</button><button type="button" onClick={markAllRead} disabled={!unreadCount}><CheckCheck size={16} /> Mark all as read</button></div>
+      <div><p className="student-notifications-eyebrow">STUDENT PORTAL</p><h1>Notifications</h1><p>Stay updated with your student account activity and important updates.</p></div>
+      <div className="student-notification-summary"><span><small>Total</small><strong>{items.length.toLocaleString('en-IN')}</strong></span><span><small>Unread</small><strong>{unreadCount.toLocaleString('en-IN')}</strong></span></div>
     </header>
-    <div className="student-notifications-filters"><label><input value={query} onChange={(event) => { setNotificationPage(1); setQuery(event.target.value) }} placeholder="Search notifications" aria-label="Search notifications" /></label><select value={filter} onChange={(event) => { setNotificationPage(1); setFilter(event.target.value) }} aria-label="Filter notification status"><option value="all">All status</option><option value="unread">Unread only</option><option value="read">Read only</option></select></div>
+    <div className="student-notification-toolbar">
+      <div className="student-notification-filters" aria-label="Filter notifications"><button type="button" className={filter === 'all' ? 'is-active' : ''} onClick={() => { setNotificationPage(1); setFilter('all') }}>All</button><button type="button" className={filter === 'unread' ? 'is-active' : ''} onClick={() => { setNotificationPage(1); setFilter('unread') }}>Unread</button><button type="button" className={filter === 'read' ? 'is-active' : ''} onClick={() => { setNotificationPage(1); setFilter('read') }}>Read</button></div>
+      <div className="student-notification-toolbar-actions"><label className="student-notification-search"><span>Search</span><input value={query} onChange={(event) => { setNotificationPage(1); setQuery(event.target.value) }} placeholder="Search notifications" aria-label="Search notifications" /></label><button type="button" className="student-notifications-mark-all" onClick={markAllRead} disabled={!unreadCount}><CheckCheck size={16} /> Mark all as read</button></div>
+    </div>
     {error ? <p className="student-notifications-error" role="alert">{error}</p> : null}
-    <section className="student-notifications-list" aria-label="All notifications">
-      {loading ? <p className="student-notifications-empty">Loading notifications…</p> : null}
-      {!loading && !visibleItems.length ? <p className="student-notifications-empty">No notifications found.</p> : null}
-      {paginatedItems.map((item) => <button type="button" key={item.id} className={`student-notification-card ${item.read ? '' : 'is-unread'}`.trim()} onClick={() => void openNotification(item)}><span className="student-notification-icon"><Bell size={20} /></span><div><div className="student-notification-title"><h2>{item.title}</h2><time>{new Date(item.createdAt).toLocaleString()}</time></div><p>{formatAcademicNotification(item.message)}</p><small className="student-notification-action-label">{String(item.kind || '').toUpperCase() === 'STUDENT_DISCONTINUATION' ? 'Open discontinuation request' : 'View notification'}</small></div>{!item.read ? <span className="student-notification-unread"><CircleAlert size={14} /> Unread</span> : null}</button>)}
+    <section className="student-notification-list" aria-label="All notifications">
+      {loading ? <StudentNotificationSkeleton /> : null}
+      {!loading && !visibleItems.length ? <div className="student-notifications-empty"><Bell size={27} /><strong>No notifications found</strong><span>No notifications match your current search or filter.</span></div> : null}
+      {!loading ? paginatedItems.map((item) => { const category = notificationCategory(item); return <button type="button" key={item.id} className={`student-sales-notification-card${item.read ? '' : ' is-unread'}`} onClick={() => void openNotification(item)}><span className={`student-sales-notification-icon is-${category.color}`}><Bell size={18} strokeWidth={2} /></span><div className="student-sales-notification-copy"><div className="student-sales-notification-title-row"><h3>{item.title || 'Student notification'}</h3><span className={`student-sales-notification-state${item.read ? '' : ' is-unread'}`}>{item.read ? 'Read' : 'Unread'}</span>{!item.read ? <span className="student-sales-notification-dot" aria-label="Unread notification" /> : null}</div><p>{formatAcademicNotification(item.message)}</p><div className="student-sales-notification-card-footer"><span className={`student-sales-notification-category is-${category.color}`}>{category.label}</span><span className="student-sales-notification-view">{String(item.kind || '').toUpperCase() === 'STUDENT_DISCONTINUATION' ? 'Open discontinuation request' : 'View notification'} <ExternalLink size={14} /></span></div></div><time className="student-sales-notification-created" dateTime={item.createdAt || undefined}>{formatNotificationDate(item.createdAt)}</time></button> }) : null}
     </section>
     {visibleItems.length > notificationsPerPage ? (
       <PaginationBar

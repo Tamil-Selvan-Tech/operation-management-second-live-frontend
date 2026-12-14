@@ -141,10 +141,40 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
   }, [isOpen])
 
   useEffect(() => {
-    if (typeof document === 'undefined') return undefined
-    document.body.classList.toggle('student-notification-menu-open', isOpen)
-    return () => document.body.classList.remove('student-notification-menu-open')
-  }, [isOpen])
+    if (!isStudent || typeof document === 'undefined') return undefined
+    const body = document.body
+    if (!isOpen) {
+      body.classList.remove('student-notification-menu-open')
+      return undefined
+    }
+    const scrollY = window.scrollY
+    const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth)
+    const previous = {
+      overflow: body.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      width: body.style.width,
+      paddingRight: body.style.paddingRight,
+      boxSizing: body.style.boxSizing,
+    }
+    body.classList.add('student-notification-menu-open')
+    body.style.position = 'fixed'
+    body.style.top = `-${scrollY}px`
+    body.style.width = '100%'
+    body.style.boxSizing = 'border-box'
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`
+    body.style.overflow = 'hidden'
+    return () => {
+      body.classList.remove('student-notification-menu-open')
+      body.style.overflow = previous.overflow
+      body.style.position = previous.position
+      body.style.top = previous.top
+      body.style.width = previous.width
+      body.style.paddingRight = previous.paddingRight
+      body.style.boxSizing = previous.boxSizing
+      window.scrollTo(0, scrollY)
+    }
+  }, [isOpen, isStudent])
 
   return (
     <div
