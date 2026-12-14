@@ -1552,15 +1552,8 @@ body.student-notification-menu-open .student-new-content { overscroll-behavior: 
   100% { background-position: -120% 0; }
 }
 
-.student-calendar-skeleton-heading {
-  display: grid;
-  gap: 10px;
-  margin: 0 0 18px;
-}
-
 .student-calendar-skeleton-kicker { width: 116px; height: 10px; }
-.student-calendar-skeleton-title { width: min(290px, 62%); height: 30px; border-radius: 9px; }
-.student-calendar-skeleton-subtitle { width: min(520px, 88%); height: 13px; }
+.student-calendar-skeleton-title { width: min(290px, 62%); height: 32px; margin-bottom: 18px; border-radius: 9px; }
 
 .student-calendar-skeleton-summary { min-height: 96px; }
 .student-calendar-skeleton-card {
@@ -1583,7 +1576,11 @@ body.student-notification-menu-open .student-new-content { overscroll-behavior: 
 .student-calendar-skeleton-panel-copy { display: grid; gap: 8px; min-width: min(520px, 70%); }
 .student-calendar-skeleton-panel-title { width: 230px; height: 23px; border-radius: 8px; }
 .student-calendar-skeleton-panel-help { width: min(470px, 90%); height: 12px; }
-.student-calendar-skeleton-navigation { width: 150px; height: 50px; border-radius: 14px; }
+.student-calendar-skeleton-navigation { display: inline-flex; align-items: center; gap: 10px; width: 174px; height: 50px; padding: 6px; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; }
+.student-calendar-skeleton-navigation-label { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 5px; }
+.student-calendar-skeleton-nav-button { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px; }
+.student-calendar-skeleton-nav-month { width: 76px; height: 10px; }
+.student-calendar-skeleton-nav-count { width: 34px; height: 8px; }
 .student-calendar-skeleton-months,
 .student-calendar-skeleton-legend {
   display: flex;
@@ -1604,6 +1601,11 @@ body.student-notification-menu-open .student-new-content { overscroll-behavior: 
 }
 .student-calendar-skeleton-weekday { height: 34px; border-radius: 10px; }
 .student-calendar-skeleton-day { min-height: 112px; border-radius: 14px; }
+.student-calendar-skeleton-day { position: relative; overflow: hidden; }
+.student-calendar-skeleton-day i { display: block; width: 34px; height: 11px; margin: 12px 10px 15px; border-radius: 5px; background: linear-gradient(100deg, #edf2f7 20%, #f8fafc 45%, #edf2f7 70%); background-size: 220% 100%; animation: student-calendar-skeleton-shimmer 1.35s linear infinite; }
+.student-calendar-skeleton-day i + i { width: 68%; height: 20px; margin-top: 0; border-radius: 6px; }
+.student-calendar-skeleton-day:nth-child(4n + 8) i + i { width: 82%; }
+.student-calendar-skeleton-day:nth-child(5n + 8) i + i { width: 48%; }
 .student-calendar-skeleton-footer {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

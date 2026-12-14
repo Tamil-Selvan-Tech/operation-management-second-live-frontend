@@ -252,22 +252,10 @@ export function StudentCalendarPanel({ student, facultyCalendar = null, external
   if (!calendar.isReady) {
     return (
       <section className="student-new-calendar-page student-new-calendar-loading" aria-busy="true" aria-live="polite">
-        <div className="student-calendar-skeleton" aria-label="Loading student calendar">
-          <div className="student-calendar-skeleton-head">
-            <div className="student-calendar-skeleton-title"><span /><span /></div>
-            <div className="student-calendar-skeleton-navigation"><i /><b /><i /></div>
-          </div>
-          <div className="student-calendar-skeleton-weekdays">{WEEKDAY_LABELS.map((day) => <span key={day}>{day}</span>)}</div>
-          <div className="student-calendar-skeleton-grid">{Array.from({ length: 35 }, (_, index) => <span key={index} />)}</div>
-        </div>
-        <div className="student-calendar-skeleton-heading">
-          <span className="student-calendar-skeleton student-calendar-skeleton-kicker" />
-          <span className="student-calendar-skeleton student-calendar-skeleton-title" />
-          <span className="student-calendar-skeleton student-calendar-skeleton-subtitle" />
-        </div>
+        <span className="student-calendar-skeleton student-calendar-skeleton-title" aria-hidden="true" />
 
         <div className="student-new-calendar-summary-grid student-calendar-skeleton-summary" aria-hidden="true">
-          {Array.from({ length: 5 }).map((_, index) => (
+          {Array.from({ length: 9 }).map((_, index) => (
             <div className="student-calendar-skeleton-card" key={`summary-${index}`}>
               <span className="student-calendar-skeleton student-calendar-skeleton-icon" />
               <span className="student-calendar-skeleton-content">
@@ -286,18 +274,25 @@ export function StudentCalendarPanel({ student, facultyCalendar = null, external
               <span className="student-calendar-skeleton student-calendar-skeleton-panel-title" />
               <span className="student-calendar-skeleton student-calendar-skeleton-panel-help" />
             </div>
-            <div className="student-calendar-skeleton student-calendar-skeleton-navigation" />
+            <div className="student-calendar-skeleton-navigation" aria-hidden="true">
+              <span className="student-calendar-skeleton student-calendar-skeleton-nav-button" />
+              <span className="student-calendar-skeleton-navigation-label">
+                <span className="student-calendar-skeleton student-calendar-skeleton-nav-month" />
+                <span className="student-calendar-skeleton student-calendar-skeleton-nav-count" />
+              </span>
+              <span className="student-calendar-skeleton student-calendar-skeleton-nav-button" />
+            </div>
           </div>
 
           <div className="student-calendar-skeleton-months" aria-hidden="true">
             {Array.from({ length: 4 }).map((_, index) => <span className="student-calendar-skeleton student-calendar-skeleton-month" key={`month-${index}`} />)}
           </div>
           <div className="student-calendar-skeleton-legend" aria-hidden="true">
-            {Array.from({ length: 6 }).map((_, index) => <span className="student-calendar-skeleton student-calendar-skeleton-legend-item" key={`legend-${index}`} />)}
+            {Array.from({ length: 8 }).map((_, index) => <span className="student-calendar-skeleton student-calendar-skeleton-legend-item" key={`legend-${index}`} />)}
           </div>
           <div className="student-calendar-skeleton-grid" aria-hidden="true">
             {Array.from({ length: 7 }).map((_, index) => <span className="student-calendar-skeleton student-calendar-skeleton-weekday" key={`weekday-${index}`} />)}
-            {Array.from({ length: 35 }).map((_, index) => <span className="student-calendar-skeleton student-calendar-skeleton-day" key={`day-${index}`} />)}
+            {Array.from({ length: 35 }).map((_, index) => <span className="student-calendar-skeleton student-calendar-skeleton-day" key={`day-${index}`}><i /><i /></span>)}
           </div>
           <div className="student-calendar-skeleton-footer" aria-hidden="true">
             {Array.from({ length: 4 }).map((_, index) => <span className="student-calendar-skeleton student-calendar-skeleton-footer-item" key={`footer-${index}`} />)}
