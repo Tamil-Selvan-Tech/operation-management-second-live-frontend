@@ -10,7 +10,9 @@ const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
 })
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat('en-GB', {
-  month: 'short',
+  // Keep the full month name so January 2027 and other calendar months are
+  // rendered consistently without locale-dependent abbreviations.
+  month: 'long',
   year: 'numeric',
 })
 

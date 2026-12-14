@@ -15912,3 +15912,57 @@ body.branch-notification-menu-open .main-area {
   }
 }
 .branch-dashboard-app-shell .super-admin-topbar-right{align-items:center;gap:12px}.branch-dashboard-app-shell .super-admin-topbar-right>.branch-admin-attendance-chip{flex:0 0 auto}.branch-dashboard-app-shell .super-admin-topbar-right>.branch-dashboard-notification-menu{display:inline-flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;min-width:42px}.branch-dashboard-app-shell .super-admin-topbar-right .branch-dashboard-notification-button{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important}
+.course-edit-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(20, 37, 61, .42);
+  backdrop-filter: blur(3px);
+  animation: course-edit-loading-fade-in .16s ease-out;
+}
+
+.course-edit-loading-panel {
+  display: flex;
+  width: min(360px, 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 30px 28px 26px;
+  border: 1px solid rgba(208, 222, 240, .95);
+  border-radius: 16px;
+  background: #fff;
+  color: #24486f;
+  box-shadow: 0 24px 60px rgba(18, 42, 73, .28);
+  text-align: center;
+}
+
+.course-edit-loading-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 4px;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf2ff;
+  color: #2563c9;
+}
+
+.course-edit-loading-panel strong {
+  font-size: .98rem;
+  font-weight: 800;
+}
+
+.course-edit-loading-panel > span:last-child {
+  color: #7287a2;
+  font-size: .8rem;
+  line-height: 1.45;
+}
+
+@keyframes course-edit-loading-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+

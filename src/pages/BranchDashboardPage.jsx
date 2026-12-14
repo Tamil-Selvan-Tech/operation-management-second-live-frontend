@@ -4588,6 +4588,7 @@ export function BranchDashboardPage({ embeddedMode = false, branchData = null, i
   const branchAttendanceRef = useRef(null)
   const [isPaymentPlanRequiredOpen, setIsPaymentPlanRequiredOpen] = useState(false)
   const [isAddCourseOpen, setIsAddCourseOpen] = useState(false)
+  const [isCourseEditLoading, setIsCourseEditLoading] = useState(false)
   const [isAddCourseSaving, setIsAddCourseSaving] = useState(false)
   const [isCourseDeleting, setIsCourseDeleting] = useState(false)
   const isAddCourseSubmitLockedRef = useRef(false)
@@ -4623,6 +4624,7 @@ export function BranchDashboardPage({ embeddedMode = false, branchData = null, i
   const [isCourseHierarchyNextConfirmOpen, setIsCourseHierarchyNextConfirmOpen] = useState(false)
   const [inlineSubmoduleEdit, setInlineSubmoduleEdit] = useState(null)
   const [viewCourse, setViewCourse] = useState(null)
+  const viewCourseRequestRef = useRef(0)
   const [viewCourseTab, setViewCourseTab] = useState('basic')
   const [expandedViewCourseModuleIds, setExpandedViewCourseModuleIds] = useState([])
   const [viewCoursePaymentPlanOpenId, setViewCoursePaymentPlanOpenId] = useState('')
@@ -7830,6 +7832,8 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
   }
 
   const openViewCourseDrawer = async (course) => {
+    const requestId = viewCourseRequestRef.current + 1
+    viewCourseRequestRef.current = requestId
     const courseId = resolveBranchCourseEditableId(course, branchCourseCards)
     const listCourse = normalizeBranchCourseRecord(course)
 
@@ -7844,7 +7848,7 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
 
     try {
       const fullCourse = await getBranchCourse(courseId)
-      if (fullCourse) {
+      if (fullCourse && viewCourseRequestRef.current === requestId) {
         setViewCourse(normalizeBranchCourseRecord(fullCourse))
       }
     } catch (error) {
@@ -7854,14 +7858,17 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
   }
 
   const closeViewCourseDrawer = () => {
+    viewCourseRequestRef.current += 1
     setViewCourse(null)
     setViewCourseTab('basic')
     setExpandedViewCourseModuleIds([])
     setViewCoursePaymentPlanOpenId('')
   }
   const openEditCourseModal = async (course) => {
+    setIsCourseEditLoading(true)
     try { course = await getBranchCourse(resolveBranchCourseEditableId(course, branchCourseCards)) || course }
     catch (error) { setCourseSaveSuccess({ title: "Unable to load course", message: apiErrorMessage(error, "Please try again.") }); return }
+    finally { setIsCourseEditLoading(false) }
     isAddCourseSubmitLockedRef.current = false
     const nextEditingCourseId = resolveBranchCourseEditableId(course, branchCourseCards)
     const draft = readBranchCourseDraft(nextEditingCourseId)
@@ -15934,6 +15941,18 @@ if (paidProgress >= 100) {
             document.body,
           )
           : null}
+
+        {isCourseEditLoading ? (
+          <div className="course-edit-loading-overlay" role="status" aria-live="polite" aria-busy="true">
+            <div className="course-edit-loading-panel">
+              <span className="course-edit-loading-icon" aria-hidden="true">
+                <Loader2 size={28} className="course-save-spinner" />
+              </span>
+              <strong>Loading course details</strong>
+              <span>Please wait while the edit form is prepared.</span>
+            </div>
+          </div>
+        ) : null}
 
         {isAddCourseOpen ? (
           <div className="course-modal-backdrop" role="presentation">
