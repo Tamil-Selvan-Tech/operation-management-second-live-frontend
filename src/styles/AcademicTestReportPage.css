@@ -83,6 +83,7 @@
 .academic-report-loading-card .academic-report-card-title span:last-child { width: 58%; height: 12px; }
 .academic-report-loading-table { display: grid; gap: 14px; overflow: hidden; }
 .academic-report-loading-table > div { display: grid; grid-template-columns: repeat(7, minmax(90px, 1fr)); gap: 14px; min-width: 700px; }
+.student-academic-report-page .academic-report-loading-table > div { grid-template-columns: minmax(150px, 1.35fr) minmax(100px, .9fr) repeat(3, minmax(110px, 1fr)) minmax(120px, 1fr) minmax(120px, 1fr); min-width: 920px; align-items: center; }
 .academic-report-loading-table span { display: block; height: 18px; border-radius: 6px; background: linear-gradient(90deg, #edf2f7 25%, #f8fafc 37%, #edf2f7 63%); background-size: 400% 100%; animation: academic-report-skeleton-shimmer 1.4s ease infinite; }
 @keyframes academic-report-skeleton-shimmer { to { background-position: -400% 0; } }
 .academic-report-student-table th{white-space:normal;min-width:130px}.academic-report-project-cell{gap:3px}.academic-report-project-cell .academic-report-cell-percent{color:#0f8f87}.academic-report-empty-value{color:#94a3b8}

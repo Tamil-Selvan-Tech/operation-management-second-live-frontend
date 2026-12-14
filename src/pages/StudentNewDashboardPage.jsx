@@ -15,6 +15,7 @@ import {
   Bell,
   ChevronDown,
   ChevronRight,
+  CheckCircle2,
   Download,
   Mail,
   Phone,
@@ -1463,7 +1464,7 @@ const handleLogoutConfirm = async () => {
                 <span>Exams and Result</span>
                 <ChevronDown className={`student-new-sidebar-chevron ${isExamsExpanded ? 'is-expanded' : ''}`.trim()} size={16} strokeWidth={2.2} aria-hidden="true" />
               </button>
-              {isExamsExpanded ? <div className="student-new-sidebar-subnav"><button type="button" className={`student-new-sidebar-subnav-parent ${isExamsRoute ? 'is-active' : ''}`.trim()} aria-expanded={isSyllabusTestExpanded} onClick={() => setIsSyllabusTestExpanded((current) => !current)}><span>Syllabus Test</span><ChevronDown className={isSyllabusTestExpanded ? 'is-expanded' : ''} size={14} strokeWidth={2.1} aria-hidden="true" /></button>{isSyllabusTestExpanded ? <div className="student-new-sidebar-subnav student-new-sidebar-nested-subnav"><button type="button" className={!isExamReportsRoute && !isAssessmentRoute && !isAcademicTestRoute ? 'is-active' : ''} onClick={() => navigate('/student-new-dashboard/exams?tab=tests')}>Test</button><button type="button" className={isAssessmentRoute ? 'is-active' : ''} onClick={() => navigate('/student-new-dashboard/exams?tab=assessments')}>Assessment</button><button type="button" className={isExamReportsRoute ? 'is-active' : ''} onClick={() => navigate('/student-new-dashboard/exams?tab=reports')}>Report</button></div> : null}<button type="button" className={`student-new-sidebar-subitem student-new-sidebar-subitem-parent ${isAcademicTestRoute ? 'is-active' : ''}`.trim()} aria-expanded={isAcademicTestExpanded} onClick={() => { setIsAcademicTestExpanded((current) => !current); navigate('/student-new-dashboard/exams?tab=academic') }}><span>Academic Test</span><ChevronDown className={isAcademicTestExpanded ? 'is-expanded' : ''} size={14} strokeWidth={2.1} aria-hidden="true" /></button>{isAcademicTestExpanded ? <div className="student-new-sidebar-subnav student-new-academic-test-subnav"><button type="button" className={isAcademicTestReportRoute ? 'is-active' : ''} onClick={() => navigate('/student-new-dashboard/exams?tab=academic-report')}>Report</button></div> : null}</div> : null}
+              {isExamsExpanded ? <div className="student-new-sidebar-subnav"><button type="button" className={`student-new-sidebar-subnav-parent ${isExamsRoute && !isAcademicTestRoute ? 'is-active' : ''}`.trim()} aria-expanded={isSyllabusTestExpanded} onClick={() => setIsSyllabusTestExpanded((current) => !current)}><span>Syllabus Test</span><ChevronDown className={isSyllabusTestExpanded ? 'is-expanded' : ''} size={14} strokeWidth={2.1} aria-hidden="true" /></button>{isSyllabusTestExpanded ? <div className="student-new-sidebar-subnav student-new-sidebar-nested-subnav"><button type="button" className={!isExamReportsRoute && !isAssessmentRoute && !isAcademicTestRoute ? 'is-active' : ''} onClick={() => navigate('/student-new-dashboard/exams?tab=tests')}>Test</button><button type="button" className={isAssessmentRoute ? 'is-active' : ''} onClick={() => navigate('/student-new-dashboard/exams?tab=assessments')}>Assessment</button><button type="button" className={isExamReportsRoute ? 'is-active' : ''} onClick={() => navigate('/student-new-dashboard/exams?tab=reports')}>Report</button></div> : null}<button type="button" className={`student-new-sidebar-subitem student-new-sidebar-subitem-parent ${isAcademicTestRoute ? 'is-active' : ''}`.trim()} aria-expanded={isAcademicTestExpanded} onClick={() => { setIsAcademicTestExpanded((current) => !current); navigate('/student-new-dashboard/exams?tab=academic') }}><span>Academic Test</span><ChevronDown className={isAcademicTestExpanded ? 'is-expanded' : ''} size={14} strokeWidth={2.1} aria-hidden="true" /></button>{isAcademicTestExpanded ? <div className="student-new-sidebar-subnav student-new-academic-test-subnav"><button type="button" className={isAcademicTestReportRoute ? 'is-active' : ''} onClick={() => navigate('/student-new-dashboard/exams?tab=academic-report')}>Report</button></div> : null}</div> : null}
 
               <button
                 type="button"
@@ -1672,7 +1673,7 @@ const handleLogoutConfirm = async () => {
               </div>
             ) : null}
 
-            {isLoading ? <StudentPageSkeleton section={currentSection} /> : null}
+            {isLoading && !isExamsRoute ? <StudentPageSkeleton section={currentSection} /> : null}
 
             {!isLoading && loadError && !isExamsRoute ? (
               <section className="student-new-placeholder-page">
@@ -1953,7 +1954,16 @@ function StudentDiscontinuationPanel({ showPanel = true, openSignal = 0 }) {
   const [refundRequested, setRefundRequested] = useState(false)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const isMobile = window.matchMedia('(max-width: 768px)').matches
+    if (!isMobile || (!isOpen && !isConfirmationOpen)) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [isConfirmationOpen, isOpen])
 
   useEffect(() => {
     let active = true
@@ -2004,6 +2014,7 @@ function StudentDiscontinuationPanel({ showPanel = true, openSignal = 0 }) {
       setRequest(saved)
       setFinancePreview(saved?.financialSnapshot || null)
       setIsOpen(false)
+      setIsConfirmationOpen(true)
       setReason('')
       setDetails('')
       setRefundRequested(false)
@@ -2111,11 +2122,11 @@ function StudentDiscontinuationPanel({ showPanel = true, openSignal = 0 }) {
           className="student-discontinuation-modal-backdrop"
           role="presentation"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setIsOpen(false)
+            event.stopPropagation()
           }}
         >
-          <form className="student-discontinuation-modal" onSubmit={submitRequest}>
-            <button type="button" className="student-discontinuation-close" onClick={() => setIsOpen(false)} aria-label="Close request form">
+          <form className="student-discontinuation-modal" onSubmit={submitRequest} onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="student-discontinuation-close" onClick={() => { if (!submitting) setIsOpen(false) }} disabled={submitting} aria-label="Close request form">
               <X size={18} />
             </button>
             <p className="student-payment-overview-kicker">COURSE REQUEST</p>
@@ -2150,12 +2161,24 @@ function StudentDiscontinuationPanel({ showPanel = true, openSignal = 0 }) {
             {checkboxError ? <span className="student-discontinuation-field-error student-discontinuation-checkbox-error">{checkboxError}</span> : null}
             {error ? <p className="student-discontinuation-error">{error}</p> : null}
             <div className="student-discontinuation-actions">
-              <button type="button" className="student-discontinuation-secondary" onClick={() => setIsOpen(false)}>Keep Course</button>
+              <button type="button" className="student-discontinuation-secondary" onClick={() => { if (!submitting) setIsOpen(false) }} disabled={submitting}>Keep Course</button>
               <button type="submit" className="student-discontinuation-button" disabled={submitting}>
                 {submitting ? 'Sending request...' : 'Continue to submit'}
               </button>
             </div>
           </form>
+        </div>
+      ) : null}
+      {isConfirmationOpen ? (
+        <div className="student-discontinuation-confirmation-backdrop" role="presentation">
+          <section className="student-discontinuation-confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="student-discontinuation-confirmation-title" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="student-discontinuation-close" onClick={() => setIsConfirmationOpen(false)} aria-label="Close confirmation">
+              <X size={18} />
+            </button>
+            <CheckCircle2 className="student-discontinuation-confirmation-icon" size={42} aria-hidden="true" />
+            <h3 id="student-discontinuation-confirmation-title">Request submitted</h3>
+            <p>Your discontinuation request has been submitted successfully.</p>
+          </section>
         </div>
       ) : null}
     </>

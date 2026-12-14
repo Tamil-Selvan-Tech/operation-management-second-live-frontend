@@ -1431,7 +1431,7 @@ useEffect(() => {
     const onPointerDown = (event) => {
       const target = event.target
       if (!(target instanceof Element)) return
-      if (target.closest('.branch-actions-wrap')) return
+      if (target.closest('.branch-actions-wrap, .branch-actions-menu')) return
       setActionMenuBranchId(null)
       setActionMenuPosition(null)
     }
@@ -1590,7 +1590,15 @@ const filteredBranches = useMemo(() => {
       clearTimeout(actionMenuCloseTimerRef.current)
     }
 
-    const triggerRect = target?.getBoundingClientRect?.()
+    // Wrapper and trigger mouse events can fire back-to-back. Keep the first
+    // anchor for the active row so the portaled menu never jumps while the
+    // pointer travels from the trigger to the menu item.
+    if (actionMenuBranchId === branchId && actionMenuPosition) return
+
+    const trigger = target?.matches?.('.branch-actions-trigger')
+      ? target
+      : target?.querySelector?.('.branch-actions-trigger') || target
+    const measuredRect = trigger?.getBoundingClientRect?.()
     const menuWidth = 132
     // The menu contains one or two compact actions.  Keeping this close to
     // the real rendered height prevents middle rows from being pushed to the
@@ -1599,7 +1607,7 @@ const filteredBranches = useMemo(() => {
     const gap = 8
     const viewportWidth = window.innerWidth
     const viewportHeight = window.innerHeight
-    const rect = triggerRect || {
+    const rect = measuredRect && measuredRect.width > 0 && measuredRect.height > 0 ? measuredRect : {
       top: viewportHeight / 2,
       bottom: viewportHeight / 2,
       right: viewportWidth - 16,
@@ -1671,6 +1679,7 @@ const filteredBranches = useMemo(() => {
   const openViewBranch = (branch) => {
     setViewTargetBranch(branch)
     setActionMenuBranchId(null)
+    setActionMenuPosition(null)
     setIsMobileSidebarOpen(false)
   }
 
@@ -3110,6 +3119,7 @@ const filteredBranches = useMemo(() => {
                                   onMouseEnter={() => {
                                     if (actionMenuCloseTimerRef.current) clearTimeout(actionMenuCloseTimerRef.current)
                                   }}
+                                  onMouseDown={(event) => event.stopPropagation()}
                                   onMouseLeave={() => {
                                     actionMenuCloseTimerRef.current = setTimeout(() => {
                                       setActionMenuBranchId(null)

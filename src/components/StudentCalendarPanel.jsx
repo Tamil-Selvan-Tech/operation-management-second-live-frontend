@@ -166,7 +166,7 @@ function CalendarDayCell({ day, externalUi = false, onSelect }) {
         ) : null}
       </div>
 
-      {onSelect ? <button type="button" className="student-calendar-view-details" onClick={() => onSelect(day)}>View Details</button> : null}
+      {onSelect ? <button type="button" className="student-calendar-view-details" onClick={() => onSelect(day)}><span className="student-calendar-view-details-label">View Details</span><ChevronRight className="student-calendar-view-details-arrow" size={16} strokeWidth={2.5} aria-hidden="true" /></button> : null}
 
     </article>
   )

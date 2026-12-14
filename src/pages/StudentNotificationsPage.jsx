@@ -42,8 +42,12 @@ export function StudentNotificationsPage() {
   const [isExamsExpanded, setIsExamsExpanded] = useState(false)
   const [items, setItems] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
-  const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [dateFilter, setDateFilter] = useState('last7')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
+  const [sortOrder, setSortOrder] = useState('newest')
+  const [markingAllRead, setMarkingAllRead] = useState(false)
   const [notificationPage, setNotificationPage] = useState(1)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -94,11 +98,37 @@ export function StudentNotificationsPage() {
     }
   }, [load])
 
-  const visibleItems = useMemo(() => items.filter((item) => {
-    const text = `${item.title || ''} ${item.message || ''}`.toLowerCase()
-    return (!query || text.includes(query.toLowerCase()))
-      && (filter === 'all' || (filter === 'unread' ? !item.read : item.read))
-  }), [filter, items, query])
+  const visibleItems = useMemo(() => {
+    const now = new Date()
+    const startOfDay = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate())
+    const today = startOfDay(now)
+    const itemDate = (item) => new Date(item.createdAt || item.updatedAt || 0)
+    const dateMatches = (item) => {
+      const date = itemDate(item)
+      if (Number.isNaN(date.getTime())) return false
+      if (dateFilter === 'all') return true
+      if (dateFilter === 'today') return date >= today
+      if (dateFilter === 'yesterday') {
+        const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1)
+        return date >= yesterday && date < today
+      }
+      if (dateFilter === 'last7') { const start = new Date(today); start.setDate(start.getDate() - 6); return date >= start }
+      if (dateFilter === 'month') return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()
+      if (dateFilter === 'custom') {
+        const start = customStart ? new Date(`${customStart}T00:00:00`) : null
+        const end = customEnd ? new Date(`${customEnd}T23:59:59.999`) : null
+        return (!start || date >= start) && (!end || date <= end)
+      }
+      return true
+    }
+    return items.filter((item) => {
+    return (filter === 'all' || (filter === 'unread' ? !item.read : item.read))
+      && dateMatches(item)
+    }).sort((a, b) => {
+      const difference = new Date(a.createdAt || a.updatedAt || 0) - new Date(b.createdAt || b.updatedAt || 0)
+      return sortOrder === 'oldest' ? difference : -difference
+    })
+  }, [customEnd, customStart, dateFilter, filter, items, sortOrder])
 
   const notificationsPerPage = 10
   const notificationTotalPages = Math.max(1, Math.ceil(visibleItems.length / notificationsPerPage))
@@ -113,13 +143,15 @@ export function StudentNotificationsPage() {
 
 
   const markAllRead = async () => {
+    if (markingAllRead || !unreadCount) return
+    setMarkingAllRead(true)
     try {
       await request('/notifications/mark-read', {
         method: 'PATCH',
         body: JSON.stringify({ notificationIds: items.map((item) => item.id) }),
       })
       await load()
-    } catch (err) { setError(err.message || 'Unable to update notifications') }
+    } catch (err) { setError(err.message || 'Unable to update notifications') } finally { setMarkingAllRead(false) }
   }
 
   const openNotification = async (item) => {
@@ -176,17 +208,21 @@ export function StudentNotificationsPage() {
         <div className="student-notifications-topbar-profile"><NotificationBell /><span className="student-notifications-avatar"><CircleUserRound size={28} /></span><div><strong>{user?.fullName || user?.name || 'Student'}</strong><small>Student</small></div></div>
       </header>
     <header className="student-notifications-header">
-      <div><p className="student-notifications-eyebrow">STUDENT PORTAL</p><h1>Notifications</h1><p>Stay updated with your student account activity and important updates.</p></div>
+      <div><h1>Notifications</h1><p>Manage your follow-up reminders and Sales CRM updates.</p></div>
       <div className="student-notification-summary"><span><small>Total</small><strong>{items.length.toLocaleString('en-IN')}</strong></span><span><small>Unread</small><strong>{unreadCount.toLocaleString('en-IN')}</strong></span></div>
     </header>
+    <div className="student-notification-date-filters" aria-label="Filter notifications by date">
+      {[['today', 'Today'], ['yesterday', 'Yesterday'], ['last7', 'Last 7 Days'], ['month', 'This Month'], ['custom', 'Custom Range']].map(([value, label]) => <button type="button" key={value} className={dateFilter === value ? 'is-active' : ''} onClick={() => setDateFilter(value)}>{label}</button>)}
+    </div>
+    {dateFilter === 'custom' ? <div className="student-notification-custom-range"><label>Start date<input type="date" value={customStart} onChange={(event) => setCustomStart(event.target.value)} /></label><label>End date<input type="date" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} /></label></div> : null}
     <div className="student-notification-toolbar">
       <div className="student-notification-filters" aria-label="Filter notifications"><button type="button" className={filter === 'all' ? 'is-active' : ''} onClick={() => { setNotificationPage(1); setFilter('all') }}>All</button><button type="button" className={filter === 'unread' ? 'is-active' : ''} onClick={() => { setNotificationPage(1); setFilter('unread') }}>Unread</button><button type="button" className={filter === 'read' ? 'is-active' : ''} onClick={() => { setNotificationPage(1); setFilter('read') }}>Read</button></div>
-      <div className="student-notification-toolbar-actions"><label className="student-notification-search"><span>Search</span><input value={query} onChange={(event) => { setNotificationPage(1); setQuery(event.target.value) }} placeholder="Search notifications" aria-label="Search notifications" /></label><button type="button" className="student-notifications-mark-all" onClick={markAllRead} disabled={!unreadCount}><CheckCheck size={16} /> Mark all as read</button></div>
+      <div className="student-notification-toolbar-actions"><label className="student-notification-sort">Sort<select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}><option value="newest">Newest First</option><option value="oldest">Oldest First</option></select></label><button type="button" className="student-notifications-mark-all" onClick={markAllRead} disabled={!unreadCount || markingAllRead}><CheckCheck size={16} /> {markingAllRead ? 'Marking...' : 'Mark all as read'}</button></div>
     </div>
     {error ? <p className="student-notifications-error" role="alert">{error}</p> : null}
     <section className="student-notification-list" aria-label="All notifications">
       {loading ? <StudentNotificationSkeleton /> : null}
-      {!loading && !visibleItems.length ? <div className="student-notifications-empty"><Bell size={27} /><strong>No notifications found</strong><span>No notifications match your current search or filter.</span></div> : null}
+      {!loading && !visibleItems.length ? <div className="student-notifications-empty"><Bell size={27} aria-hidden="true" /><strong>No notifications found</strong></div> : null}
       {!loading ? paginatedItems.map((item) => { const category = notificationCategory(item); return <button type="button" key={item.id} className={`student-sales-notification-card${item.read ? '' : ' is-unread'}`} onClick={() => void openNotification(item)}><span className={`student-sales-notification-icon is-${category.color}`}><Bell size={18} strokeWidth={2} /></span><div className="student-sales-notification-copy"><div className="student-sales-notification-title-row"><h3>{item.title || 'Student notification'}</h3><span className={`student-sales-notification-state${item.read ? '' : ' is-unread'}`}>{item.read ? 'Read' : 'Unread'}</span>{!item.read ? <span className="student-sales-notification-dot" aria-label="Unread notification" /> : null}</div><p>{formatAcademicNotification(item.message)}</p><div className="student-sales-notification-card-footer"><span className={`student-sales-notification-category is-${category.color}`}>{category.label}</span><span className="student-sales-notification-view">{String(item.kind || '').toUpperCase() === 'STUDENT_DISCONTINUATION' ? 'Open discontinuation request' : 'View notification'} <ExternalLink size={14} /></span></div></div><time className="student-sales-notification-created" dateTime={item.createdAt || undefined}>{formatNotificationDate(item.createdAt)}</time></button> }) : null}
     </section>
     {visibleItems.length > notificationsPerPage ? (

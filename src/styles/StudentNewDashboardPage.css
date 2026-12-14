@@ -2591,6 +2591,13 @@ body.student-notification-menu-open .student-new-content { overscroll-behavior: 
   .student-calendar-course-day-status strong, .student-calendar-course-day-status small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(6.5px, 1.45vw, 9px); }
   .student-calendar-day-note { display: -webkit-box; max-width: 100%; overflow: hidden; font-size: clamp(6.5px, 1.55vw, 10px); line-height: 1.2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   .student-calendar-view-details { display: block; width: 100%; min-width: 0; padding: 2px 0; overflow: hidden; font-size: clamp(6.5px, 1.55vw, 10px); line-height: 1.1; letter-spacing: -.1px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .student-calendar-view-details-arrow { display: block; margin: 0 auto; }
+  .student-calendar-view-details-label { display: none; }
+}
+
+@media (max-width: 768px) {
+  .student-discontinuation-modal-backdrop { align-items: center; overflow: hidden; }
+  .student-discontinuation-modal { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 }
 
 @media (max-width: 360px) {
@@ -3871,3 +3878,44 @@ body.student-notification-menu-open .student-new-content { overscroll-behavior: 
   .student-calendar-skeleton-weekdays, .student-calendar-skeleton-grid { gap: 3px; }
   .student-calendar-skeleton-grid span { min-height: 68px; }
 }
+.student-discontinuation-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  line-height: 1;
+  text-align: center;
+}
+
+.student-discontinuation-confirmation-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(17, 32, 56, .46);
+}
+
+.student-discontinuation-confirmation-modal {
+  position: relative;
+  width: min(100%, 420px);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 34px 28px 30px;
+  border: 1px solid #dce7f6;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(23, 52, 92, .24);
+  text-align: center;
+}
+
+.student-discontinuation-confirmation-modal h3,
+.student-discontinuation-confirmation-modal p { margin: 0; }
+.student-discontinuation-confirmation-modal h3 { color: #203a60; font-size: 20px; }
+.student-discontinuation-confirmation-modal p { color: #536b8d; line-height: 1.5; }
+.student-discontinuation-confirmation-icon { color: #16835a; }
+.student-discontinuation-confirmation-modal .student-discontinuation-close { top: 14px; right: 14px; }
