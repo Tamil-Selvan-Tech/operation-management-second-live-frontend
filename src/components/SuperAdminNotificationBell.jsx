@@ -93,6 +93,7 @@ export function SuperAdminNotificationBell({
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [isMarkingAllRead, setIsMarkingAllRead] = useState(false)
   const visibleNotifications = useMemo(
     () =>
       notifications.filter(
@@ -251,11 +252,13 @@ export function SuperAdminNotificationBell({
   }
 
   const handleMarkAllAsRead = async () => {
+    if (isMarkingAllRead) return
     const visibleIds = visibleNotifications
       .filter((notification) => !notification.read)
       .map((notification) => notification.id)
     if (!visibleIds.length) return
 
+    setIsMarkingAllRead(true)
     try {
       await request('/notifications/mark-read', {
         method: 'PATCH',
@@ -271,6 +274,8 @@ export function SuperAdminNotificationBell({
       )
     } catch {
       await refreshNotifications()
+    } finally {
+      setIsMarkingAllRead(false)
     }
   }
   return (
@@ -300,8 +305,8 @@ export function SuperAdminNotificationBell({
           <div className="notification-dropdown-head">
             <strong>Notifications</strong>
             <div className="notification-dropdown-head-actions">
-              <button type="button" className="notification-mark-read" onClick={handleMarkAllAsRead}>
-                Mark all as read
+              <button type="button" className="notification-mark-read" onClick={handleMarkAllAsRead} disabled={isMarkingAllRead} aria-busy={isMarkingAllRead}>
+                {isMarkingAllRead ? 'Marking as read…' : 'Mark all as read'}
               </button>
               <button
                 type="button"

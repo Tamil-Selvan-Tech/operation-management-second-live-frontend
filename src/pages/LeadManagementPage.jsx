@@ -31,18 +31,22 @@ function LeadPagination({ meta = {}, page = 1, onPageChange, label = 'leads' }) 
   const limit = Number(meta.limit || LEADS_PAGE_SIZE)
   const start = (current - 1) * limit + 1
   const end = Math.min(current * limit, total)
-  const items = totalPages <= 7
+  const items = totalPages <= 3
     ? Array.from({ length: totalPages }, (_, index) => index + 1)
-    : [...new Set([1, current - 1, current, current + 1, totalPages].filter((value) => value >= 1 && value <= totalPages))]
+    : current <= 2
+      ? [1, 2, 3]
+      : current >= totalPages - 1
+        ? [totalPages - 2, totalPages - 1, totalPages]
+        : [current - 1, current, current + 1]
   return <nav className="lead-pagination" aria-label={label + ' pagination'}>
     <span className="lead-pagination-summary">Showing {start}-{end} of {total} {label}</span>
     <div className="lead-pagination-controls">
       <button type="button" className="lead-pagination-edge" disabled={current <= 1} onClick={() => onPageChange(current - 1)}>Previous</button>
-      {items.map((item, index) => {
+      {items[0] > 1 ? <span className="lead-pagination-ellipsis">…</span> : null}{items.map((item, index) => {
         const previous = items[index - 1]
         const gap = previous && item - previous > 1
         return <span key={item}>{gap ? <span className="lead-pagination-ellipsis">…</span> : null}<button type="button" className={item === current ? 'is-current' : ''} aria-current={item === current ? 'page' : undefined} onClick={() => onPageChange(item)}>{item}</button></span>
-      })}
+      })}{items[items.length - 1] < totalPages ? <span className="lead-pagination-ellipsis">…</span> : null}
       <button type="button" className="lead-pagination-edge" disabled={current >= totalPages} onClick={() => onPageChange(current + 1)}>Next</button>
     </div>
   </nav>
@@ -65,9 +69,10 @@ const formatAudioTime = (value) => { if (!Number.isFinite(value) || value < 0) r
 export function LeadManagementPage({ branchId = '', branchAdminView = false, salesAdminReadOnly = false, salesAdminId = '', branchRoleAccess = '', superAdminView = false, salesAdminView = false, initialPendingTab = false }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const [sessionUser, setSessionUser] = useState(() => loadSession()?.user || {}); const [leads, setLeads] = useState([]); const [showDeletedLeads, setShowDeletedLeads] = useState(false); const [showBranchAdminLeads, setShowBranchAdminLeads] = useState(false); const [showPendingLeads, setShowPendingLeads] = useState(() => initialPendingTab || new URLSearchParams(location.search).get('tab') === 'pending'); const [pendingRows, setPendingRows] = useState([]); const [pendingLoading, setPendingLoading] = useState(true); const [pendingMeta, setPendingMeta] = useState({ page: 1, totalPages: 1, total: 0 }); const [leadImportOpen, setLeadImportOpen] = useState(false); const [pendingRow, setPendingRow] = useState(null); const [meta, setMeta] = useState({ page: 1, totalPages: 1, total: 0 }); const [leadRefreshKey, setLeadRefreshKey] = useState(0); const [options, setOptions] = useState({ branches: [], courses: [], assignees: [], nextLeadId: '', currentUserId: '' }); const [filters, setFilters] = useState({ search: '', branchId: '', courseId: '', stage: '', status: '', leadSource: '', page: 1 }); const [form, setForm] = useState(emptyForm); const [fieldErrors, setFieldErrors] = useState({}); const [validatedSteps, setValidatedSteps] = useState({}); const [editing, setEditing] = useState(null); const [viewing, setViewing] = useState(null); const [modal, setModal] = useState(false); const [step, setStep] = useState(1); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [recordings, setRecordings] = useState([]); const [followUpModal, setFollowUpModal] = useState(false); const [followUpForm, setFollowUpForm] = useState({ stage: '', status: '', callStatus: '', notes: '', scheduleChoice: 'SET_NEW_DATE', nextFollowUpDate: '' }); const [followUpFieldErrors, setFollowUpFieldErrors] = useState({}); const [followUpRecordings, setFollowUpRecordings] = useState([]); const [followUpSaving, setFollowUpSaving] = useState(false); const [followUpError, setFollowUpError] = useState(''); const [followUpSuccess, setFollowUpSuccess] = useState(false); const [error, setError] = useState(''); const [notice, setNotice] = useState('')
+  const [sessionUser, setSessionUser] = useState(() => loadSession()?.user || {}); const [leads, setLeads] = useState([]); const [showDeletedLeads, setShowDeletedLeads] = useState(false); const [showBranchAdminLeads, setShowBranchAdminLeads] = useState(false); const [showPendingLeads, setShowPendingLeads] = useState(() => initialPendingTab || new URLSearchParams(location.search).get('tab') === 'pending'); const [pendingRows, setPendingRows] = useState([]); const [pendingLoading, setPendingLoading] = useState(true); const [pendingMeta, setPendingMeta] = useState({ page: 1, totalPages: 1, total: 0 }); const [leadImportOpen, setLeadImportOpen] = useState(false); const [pendingRow, setPendingRow] = useState(null); const [meta, setMeta] = useState({ page: 1, totalPages: 1, total: 0 }); const [leadRefreshKey, setLeadRefreshKey] = useState(0); const [options, setOptions] = useState({ branches: [], courses: [], assignees: [], nextLeadId: '', currentUserId: '' }); const [filters, setFilters] = useState({ search: '', branchId: '', courseId: '', stage: '', status: '', leadSource: '', page: 1 }); const [form, setForm] = useState(emptyForm); const [fieldErrors, setFieldErrors] = useState({}); const [validatedSteps, setValidatedSteps] = useState({}); const [editing, setEditing] = useState(null); const [viewing, setViewing] = useState(null); const [viewLoading, setViewLoading] = useState(false); const [modal, setModal] = useState(false); const [closeConfirmOpen, setCloseConfirmOpen] = useState(false); const [step, setStep] = useState(1); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [recordings, setRecordings] = useState([]); const [followUpModal, setFollowUpModal] = useState(false); const [followUpForm, setFollowUpForm] = useState({ stage: '', status: '', callStatus: '', notes: '', scheduleChoice: 'SET_NEW_DATE', nextFollowUpDate: '' }); const [followUpFieldErrors, setFollowUpFieldErrors] = useState({}); const [followUpRecordings, setFollowUpRecordings] = useState([]); const [followUpSaving, setFollowUpSaving] = useState(false); const [followUpError, setFollowUpError] = useState(''); const [followUpSuccess, setFollowUpSuccess] = useState(false); const [error, setError] = useState(''); const [notice, setNotice] = useState('')
   const [exportingLeads, setExportingLeads] = useState(false)
   const [exportConfirmOpen, setExportConfirmOpen] = useState(false)
+  const [exportSuccessOpen, setExportSuccessOpen] = useState(false)
   const followUpFormRef = useRef(followUpForm)
   const followUpScheduleInitialized = useRef(false)
   const followUpDefaultSelectionApplied = useRef(false)
@@ -169,6 +174,31 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
     return undefined
   }, [salesAdminId, leads])
   const updateFilter = (key, value) => { setFilters((current) => ({ ...current, [key]: value, ...(key !== 'page' ? { page: 1 } : {}) })); if (key === 'branchId') setPendingMeta((current) => ({ ...current, page: 1 })) }
+  useEffect(() => {
+    document.body.classList.toggle('lead-management-saving', saving)
+    document.body.classList.toggle('lead-management-exporting', exportingLeads)
+    return () => { document.body.classList.remove('lead-management-saving', 'lead-management-exporting') }
+  }, [saving, exportingLeads])
+  useEffect(() => {
+    if (!exportSuccessOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.body.classList.add('lead-export-success-open')
+    const backdrop = document.createElement('div')
+    backdrop.className = 'lead-export-success-backdrop'
+    backdrop.setAttribute('role', 'presentation')
+    const dialog = document.createElement('section')
+    dialog.className = 'lead-export-success-dialog'
+    dialog.setAttribute('role', 'dialog')
+    dialog.setAttribute('aria-modal', 'true')
+    dialog.setAttribute('aria-labelledby', 'lead-export-success-title')
+    const icon = document.createElement('span'); icon.className = 'lead-export-success-icon'; icon.textContent = '✓'
+    const title = document.createElement('h2'); title.id = 'lead-export-success-title'; title.textContent = 'Download successful'
+    const message = document.createElement('p'); message.textContent = 'The Excel file has been downloaded successfully.'
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'lead-primary-button'; ok.textContent = 'OK'; ok.onclick = () => setExportSuccessOpen(false)
+    dialog.append(icon, title, message, ok); backdrop.append(dialog); document.body.append(backdrop); ok.focus()
+    return () => { backdrop.remove(); document.body.style.overflow = previousOverflow; document.body.classList.remove('lead-export-success-open') }
+  }, [exportSuccessOpen])
   const loadOptions = async () => { try { const result = await scopedRequest('/leads/options'); const data = result?.data || { branches: [], courses: [], assignees: [] }; setOptions(data); if (data.salesAdminStatus) setSessionUser((current) => ({ ...current, status: data.salesAdminStatus, active: data.salesAdminStatus === 'ACTIVE' })) } catch (reason) { setError(reason?.message || 'Unable to load lead options') } }
   const loadLeads = async () => { setLoading(true); try { const params = new URLSearchParams({ page: String(filters.page), limit: String(LEADS_PAGE_SIZE), ...(salesAdminId ? { salesAdminId } : {}), ...(showBranchAdminLeads && normalizedCurrentRole === 'BRANCHADMIN' ? { assignedToId: currentUserId } : {}), ...(showDeletedLeads ? { deleted: 'true' } : {}), ...(filters.search ? { search: filters.search } : {}), ...(filters.branchId ? { branchId: filters.branchId } : {}), ...(filters.courseId ? { courseId: filters.courseId } : {}), ...(filters.stage ? { stage: filters.stage } : {}), ...(filters.status ? { status: filters.status } : {}), ...(filters.leadSource ? { leadSource: filters.leadSource } : {}) }); const result = await scopedRequest(`/leads?${params}`); setLeads(result?.data || []); setMeta(result?.meta || { page: filters.page, totalPages: 1, total: 0 }); setError('') } catch (reason) { setError(reason?.message || 'Unable to load leads') } finally { setLoading(false) } }
   const loadPendingRows = async () => { setPendingLoading(true); try { const result = await listPendingLeadImports({ page: pendingMeta.page, limit: PENDING_PAGE_SIZE, branchId: filters.branchId, salesAdminId, impersonateBranchId: scopedBranchId }); const data = result?.data || result || {}; setPendingRows(data.rows || []); setPendingMeta(data.meta || pendingMeta) } catch (reason) { setError(reason?.message || 'Unable to load fresh leads') } finally { setPendingLoading(false) } }
@@ -192,7 +222,9 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
   const openCreate = () => { if (blockInactiveAction()) return; setPendingRow(null); const branchId = options.branches.length === 1 ? options.branches[0].id : ''; setSaving(false); setEditing(null); setRecordings([]); setForm({ ...emptyForm, leadId: options.nextLeadId || makeLeadId(), assignedToId: isCombinedBranchAdmin ? currentUserId : (availableAssignees[0]?.id || ''), branchId }); setFieldErrors({}); setValidatedSteps({}); setStep(1); setError(''); setModal(true); if (branchId) void request(`/leads/options?branchId=${encodeURIComponent(branchId)}`).then((result) => { const nextLeadId = result?.data?.nextLeadId; if (nextLeadId) setForm((current) => current.branchId === branchId ? { ...current, leadId: nextLeadId } : current) }).catch(() => {}) }
   const openPendingLead = async (row) => { if (blockInactiveAction()) return; setViewing(null); setSaving(true); setError(''); try { const result = await getPendingLeadNextId(row.id); const nextLeadId = result?.data?.leadId || ''; if (!nextLeadId) throw new Error('Unable to generate the next Lead ID. Please retry.'); const data = row?.data || {}; setPendingRow(row); setEditing(null); setRecordings([]); setForm({ ...emptyForm, ...data, leadId: nextLeadId, branchId: row.batch?.branchId || data.branchId || '', courseId: data.courseId || '', assignedToId: row.assignedToId || row.batch?.assignedToId || data.assignedToId || currentUserId, leadDate: data.leadDate || new Date().toISOString().slice(0, 10), paymentStatus: data.paymentStatus || 'NOT_PAID', status: data.status || 'DRAFT', stage: data.stage || 'COLD', callType: data.callType || 'NEW_LEAD', leadSource: data.leadSource || 'OUTBOUND_DB', classSchedule: data.classSchedule || '', courseMode: data.courseMode || '' }); setFieldErrors({}); setValidatedSteps({}); setStep(1); setModal(true) } catch (reason) { setError(reason?.message || 'Unable to prepare the pending lead form') } finally { setSaving(false) } }
   const openView = async (lead) => {
+    if (viewLoading) return
     setFollowUpSuccess(false)
+    setViewLoading(true)
     try {
       const result = await request(`/leads/${lead.id}${lead.deletedAt ? '?includeDeleted=true' : ''}`)
       setViewing(result?.data || lead)
@@ -210,8 +242,24 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
         return
       }
       setError(reason?.message || 'Unable to load lead details')
+    } finally {
+      setViewLoading(false)
     }
   }
+  useEffect(() => {
+    if (!viewLoading) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const overlay = document.createElement('div')
+    overlay.className = 'lead-loading-overlay'
+    overlay.setAttribute('role', 'status')
+    overlay.setAttribute('aria-live', 'polite')
+    const spinner = document.createElement('span'); spinner.className = 'lead-loading-spinner'; spinner.setAttribute('aria-hidden', 'true')
+    const message = document.createElement('span'); message.textContent = 'Loading lead details…'
+    overlay.append(spinner, message)
+    document.body.append(overlay)
+    return () => { overlay.remove(); document.body.style.overflow = previousOverflow }
+  }, [viewLoading])
   const openAdmission = () => { setViewing(null); navigate('/branch-dashboard?section=sales-crm-admissions') }
   useEffect(() => { if (!viewing || viewing.deletedAt) return undefined; const timer = window.setTimeout(() => { const button = document.querySelector('.lead-profile-header-actions button'); if (!button || button.textContent?.trim() !== 'Convert to Admission') return; button.disabled = false; button.title = 'Open Student Admission'; button.onclick = openAdmission }, 0); return () => window.clearTimeout(timer) }, [viewing])
   useEffect(() => { const leadId = location.state?.leadId; if (!leadId) return; let active = true; void request(`/leads/${leadId}`).then((result) => { if (active) setViewing(result?.data || null) }).catch((reason) => { if (active) setError(reason?.message || 'Unable to load lead details') }).finally(() => { if (active) navigate(location.pathname, { replace: true, state: null }) }); return () => { active = false } }, [location.pathname, location.state, navigate])
@@ -267,7 +315,44 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
   useEffect(() => { if (!modal || step !== 1) return; const label = document.querySelector('.lead-wizard-modal .lead-form-grid label'); if (label?.firstChild?.nodeType === Node.TEXT_NODE) label.firstChild.textContent = 'Lead ID' }, [modal, step, form.leadId])
   useEffect(() => { const header = document.querySelector('.lead-table-card .lead-table thead th'); if (header) header.textContent = 'Lead ID' }, [leads])
   useEffect(() => { const groups = Array.from(document.querySelectorAll('.lead-actions')); const closeGroup = (group) => { group.classList.remove('is-open'); const menu = group.querySelector('.lead-actions-menu'); menu?.style.removeProperty('left'); menu?.style.removeProperty('top'); menu?.style.removeProperty('right'); menu?.style.removeProperty('bottom') }; const closeAll = () => groups.forEach(closeGroup); const positionMenu = (group) => { const menu = group.querySelector('.lead-actions-menu'); if (!menu) return; menu.style.setProperty('position', 'fixed', 'important'); menu.style.setProperty('right', 'auto', 'important'); menu.style.setProperty('bottom', 'auto', 'important'); const rect = group.getBoundingClientRect(); const width = menu.offsetWidth || 132; const height = menu.offsetHeight || 112; const viewportWidth = document.documentElement.clientWidth || window.innerWidth; const preferredLeft = rect.left - width - 8; const left = Math.max(8, Math.min(viewportWidth - width - 8, preferredLeft)); const below = rect.bottom + 4; const top = below + height <= window.innerHeight - 8 ? below : Math.max(8, rect.top - height - 4); menu.style.setProperty('left', `${left}px`, 'important'); menu.style.setProperty('top', `${top}px`, 'important') }; const hoverCleanups=[]; groups.forEach((group) => { const handleHover=()=>positionMenu(group); group.addEventListener('pointerenter',handleHover); hoverCleanups.push(()=>group.removeEventListener('pointerenter',handleHover)); if (group.querySelector('.lead-menu-toggle')) return; const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'lead-menu-toggle'; toggle.setAttribute('aria-label', 'Actions'); toggle.textContent = String.fromCharCode(8942); toggle.addEventListener('click', (event) => { event.stopPropagation(); groups.forEach((item) => { if (item !== group) closeGroup(item) }); const opening = !group.classList.contains('is-open'); closeGroup(group); if (!opening) return; group.classList.add('is-open'); positionMenu(group) }); group.insertBefore(toggle, group.firstChild) }); const closeMenus = (event) => { if (!event.target.closest('.lead-actions')) closeAll() }; const closeOnScroll = () => closeAll(); document.addEventListener('click', closeMenus); document.addEventListener('scroll', closeOnScroll, true); window.addEventListener('resize', closeOnScroll); return () => { hoverCleanups.forEach(cleanup=>cleanup()); document.removeEventListener('click', closeMenus); document.removeEventListener('scroll', closeOnScroll, true); window.removeEventListener('resize', closeOnScroll) } }, [leads])
-  const nextStep = () => { const stepValid = validateStep(step); const basicValid = step === 1 ? validateBasicMandatory() : true; if (stepValid && basicValid) { setError(''); setStep((current) => Math.min(4, current + 1)) } }
+  const hasEnteredLeadData = () => Object.entries(form).some(([key, value]) => !['leadId', 'leadDate', 'assignedToId'].includes(key) && String(value || '').trim()) || recordings.some((entry) => !entry.existing)
+  const requestClose = () => { if (saving) return; if (hasEnteredLeadData()) setCloseConfirmOpen(true); else setModal(false) }
+  useEffect(() => {
+    if (!modal) return undefined
+    const handleClose = (event) => {
+      const target = event.target.closest('.lead-wizard-modal .lead-modal-close, .lead-wizard-modal .lead-form-actions button')
+      if (!target || (target.textContent.trim() !== 'Cancel' && !target.classList.contains('lead-modal-close'))) return
+      event.preventDefault()
+      event.stopPropagation()
+      requestClose()
+    }
+    document.addEventListener('click', handleClose, true)
+    return () => document.removeEventListener('click', handleClose, true)
+  }, [modal, saving, form, recordings])
+  useEffect(() => {
+    if (!closeConfirmOpen) return undefined
+    const backdrop = document.createElement('div'); backdrop.className = 'lead-close-confirm-backdrop'
+    const dialog = document.createElement('div'); dialog.className = 'lead-delete-dialog'; dialog.setAttribute('role', 'alertdialog')
+    const title = document.createElement('h2'); title.textContent = 'Discard entered lead data?'
+    const message = document.createElement('p'); message.textContent = 'Your entered data will be lost if you close this form.'
+    const actions = document.createElement('div'); actions.className = 'lead-delete-actions'
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'lead-secondary-button'; cancel.textContent = 'Cancel'; cancel.onclick = () => { setCloseConfirmOpen(false); setModal(false); setForm(emptyForm); setRecordings([]) }
+    const continueButton = document.createElement('button'); continueButton.type = 'button'; continueButton.className = 'lead-primary-button'; continueButton.textContent = 'Continue'; continueButton.onclick = () => setCloseConfirmOpen(false)
+    actions.append(cancel, continueButton); dialog.append(title, message, actions); backdrop.append(dialog); document.body.append(backdrop); cancel.focus()
+    return () => backdrop.remove()
+  }, [closeConfirmOpen])
+  const checkDuplicatePhone = async () => {
+    const phone = String(form.phoneNumber || '').trim()
+    if (!phone || editing?.phoneNumber === phone) return false
+    try {
+      const params = new URLSearchParams({ search: phone, page: '1', limit: '100' })
+      const result = await scopedRequest(`/leads?${params}`)
+      const duplicate = (result?.data || []).find((lead) => String(lead.phoneNumber || '').trim() === phone && String(lead.id) !== String(editing?.id || ''))
+      if (duplicate) { const message = 'This phone number already exists.'; setFieldErrors((current) => ({ ...current, phoneNumber: message })); setValidatedSteps((current) => ({ ...current, 1: true })); setError(message); return true }
+    } catch (reason) { setError(reason?.message || 'Unable to validate the phone number. Please try again.'); return true }
+    return false
+  }
+  const nextStep = async () => { const stepValid = validateStep(step); const basicValid = step === 1 ? validateBasicMandatory() : true; const duplicate = step === 1 && stepValid && basicValid ? await checkDuplicatePhone() : false; if (stepValid && basicValid && !duplicate) { setError(''); setStep((current) => Math.min(4, current + 1)) } }
   const removeRecording = async (entry) => { if (!entry.existing || !editing?.id) { setRecordings((current) => current.filter((item) => item.id !== entry.id)); return } const confirmed = await new Promise((resolve) => { const underlyingCloses = Array.from(document.querySelectorAll('.lead-modal-close')); underlyingCloses.forEach((button) => button.classList.add('is-confirmation-hidden')); const backdrop = document.createElement('div'); backdrop.className = 'lead-delete-backdrop'; const dialog = document.createElement('div'); dialog.className = 'lead-delete-dialog'; const closeButton = document.createElement('button'); closeButton.type = 'button'; closeButton.className = 'lead-delete-close'; closeButton.setAttribute('aria-label', 'Close recording removal confirmation'); closeButton.textContent = '×'; closeButton.title = 'Close'; const title = document.createElement('h2'); title.textContent = 'Remove call recording?'; const message = document.createElement('p'); message.textContent = `${entry.originalName || 'This recording'} will be permanently deleted.`; const actions = document.createElement('div'); actions.className = 'lead-delete-actions'; const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'lead-secondary-button'; cancel.textContent = 'Cancel'; const confirm = document.createElement('button'); confirm.type = 'button'; confirm.className = 'lead-primary-button is-delete'; confirm.textContent = 'Remove'; const close = (value) => { underlyingCloses.forEach((button) => button.classList.remove('is-confirmation-hidden')); backdrop.remove(); resolve(value) }; closeButton.onclick = () => close(false); cancel.onclick = () => close(false); confirm.onclick = () => close(true); backdrop.onclick = (event) => { if (event.target === backdrop) close(false) }; actions.append(cancel, confirm); dialog.append(closeButton, title, message, actions); backdrop.append(dialog); document.body.append(backdrop); confirm.focus() }); if (!confirmed) return; try { await request(`/leads/${editing.id}/recordings/${entry.id}`, { method: 'DELETE' }); setRecordings((current) => current.filter((item) => item.id !== entry.id)); setError('') } catch (reason) { setError(reason?.message || 'Unable to remove call recording') } }
   const submit = async (event) => {
     event.preventDefault()
@@ -349,7 +434,7 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
     setError('')
     try {
       await downloadLeadManagementWorkbook({ ...filters, impersonateBranchId: scopedBranchId })
-      setNotice('Lead Excel downloaded successfully.')
+      setExportSuccessOpen(true)
     } catch (reason) {
       setError(reason?.body?.message || reason?.message || 'Unable to download the lead workbook.')
     } finally {

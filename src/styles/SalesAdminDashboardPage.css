@@ -78,6 +78,25 @@
   outline: none;
 }
 
+@media (min-width: 769px) {
+  .sales-admin-shell:not(.is-sidebar-collapsed) .super-admin-topbar .super-admin-sidebar-toggle.is-desktop-expand-toggle {
+    display: grid;
+  }
+
+  .super-admin-page.is-sidebar-collapsed .sales-admin-sidebar-account {
+    flex-direction: row;
+    justify-content: center;
+    width: 54px;
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding: 7px;
+  }
+
+  .super-admin-page.is-sidebar-collapsed .sales-admin-sidebar-account-copy {
+    display: none;
+  }
+}
+
 .sales-admin-logout-confirm-modal {
   width: min(480px, 100%);
   padding: 58px 28px 24px;
@@ -1770,3 +1789,25 @@
 @keyframes incoming-call-pop{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:none}}@keyframes incoming-call-pulse{50%{box-shadow:0 0 0 8px rgba(24,168,115,.03)}}
 @media(max-width:720px){.call-analytics-content{grid-template-columns:1fr 1fr;gap:20px}.call-donut{grid-column:1/-1;width:145px;height:145px}.call-donut:after{width:96px;height:96px}}@media(max-width:520px){.incoming-call-test-trigger{right:12px;bottom:12px}.call-details-card{padding:14px}.call-details-grid{grid-template-columns:1fr}.call-analytics{padding:18px}.call-analytics>header{display:block}.call-analytics-total{display:inline-block;margin-top:12px}.call-analytics-content{grid-template-columns:1fr}.call-donut{grid-column:auto}.call-direction,.call-outcomes{max-width:320px;width:100%;margin:auto}}
 .incoming-call-backdrop{display:none}.incoming-call-test-trigger{display:flex;gap:6px;position:fixed;right:18px;bottom:18px;z-index:1250;padding:0;border:0;background:transparent;box-shadow:none}.incoming-call-test-trigger button{border:1px solid #bfd6f4;border-radius:999px;padding:8px 11px;color:#1557a6;background:#fff;font-size:11px;font-weight:800;box-shadow:0 8px 22px rgba(20,55,100,.14);cursor:pointer}.incoming-call-test-trigger button:hover{background:#f4f8ff}.incoming-call-popup{position:fixed;top:96px;right:clamp(12px,10vw,150px);z-index:5000;width:min(344px,calc(100vw - 24px));box-sizing:border-box;padding:14px 16px 16px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;text-align:left;box-shadow:0 12px 30px rgba(15,23,42,.16);animation:incoming-call-pop .18s ease-out}.incoming-call-close{top:8px;right:8px;width:24px;height:24px;border-radius:7px;background:transparent;color:#8b9bb0}.incoming-call-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:18px;color:#526b85;font-size:11px;font-weight:700}.incoming-call-topline>span{display:flex;align-items:center;gap:6px;color:#147d62}.incoming-call-topline time{white-space:nowrap;color:#64748b}.incoming-call-pulse{width:8px;height:8px;flex:0 0 8px;box-shadow:none}.incoming-call-main{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:11px;margin-top:12px}.incoming-call-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff;background:#2864df;font-size:12px;font-weight:800}.incoming-call-person{min-width:0}.incoming-call-person h2{margin:0;color:#27364a;font-size:15px;line-height:1.25}.incoming-call-person p{margin:3px 0 0;color:#64748b;font-size:12px;white-space:nowrap}.incoming-call-lead{display:grid;gap:4px;justify-items:end;max-width:108px;text-align:right}.incoming-call-lead span{padding:4px 7px;border-radius:6px;color:#2864c8;background:#edf5ff;font-size:11px;font-weight:700;white-space:nowrap}.incoming-call-lead strong{color:#2864c8;font-size:12px;font-weight:700}.incoming-call-view-button{width:100%;margin-top:13px;padding:8px 12px;border:0;border-radius:999px;color:#fff;background:#2864df;font-size:12px;font-weight:800;cursor:pointer}.incoming-call-view-button:hover{background:#1e54c5}.incoming-call-caption,.incoming-call-icon,.incoming-call-status{display:none}@media(max-width:520px){.incoming-call-popup{top:78px;right:12px;width:calc(100vw - 24px)}.incoming-call-topline{align-items:flex-start;flex-direction:column;gap:3px}.incoming-call-main{grid-template-columns:40px minmax(0,1fr);}.incoming-call-lead{grid-column:2;justify-items:start;text-align:left}.incoming-call-test-trigger{right:12px;bottom:12px}}
+.sales-crm-report-filter-actions.is-hidden { display: none !important; }
+.sales-crm-report-loading {
+  display: grid;
+  min-height: 360px;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  border: 1px solid #e1eaf6;
+  border-radius: 15px;
+  background: #fff;
+  color: #2864e8;
+}
+.sales-crm-report-loading-spinner {
+  width: 42px;
+  height: 42px;
+  border: 4px solid #dbeafe;
+  border-top-color: #2864e8;
+  border-radius: 50%;
+  animation: sales-crm-report-loading-spin .75s linear infinite;
+}
+.sales-crm-report-loading strong { font-size: 14px; }
+@keyframes sales-crm-report-loading-spin { to { transform: rotate(360deg); } }

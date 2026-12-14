@@ -1309,6 +1309,86 @@ body:has(.lead-profile-modal) .lead-list-tabs{display:none}
 .lead-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #eef4ff; color: #2563eb; font-size: 11px; font-weight: 800; line-height: 1; vertical-align: middle; }
 .lead-tab-description { margin: -6px 0 12px; color: #718096; font-size: 12px; line-height: 1.5; }
 .lead-pagination-edge::before { content: none !important; }
+
+/* Keep page actions inert while an export/save/detail request is in flight. */
+body.lead-management-exporting .lead-management-page,
+body.lead-management-saving .lead-management-page { pointer-events: none; }
+body.lead-management-saving .lead-pending-complete-button::after {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 7px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  content: '';
+  vertical-align: -2px;
+  animation: lead-management-spin .7s linear infinite;
+}
+@keyframes lead-management-spin { to { transform: rotate(360deg); } }
+body.lead-management-exporting .lead-export-confirm-backdrop { pointer-events: auto; }
+.lead-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  background: rgb(15 23 42 / 48%);
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+.lead-loading-overlay > span:last-child {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fff;
+}
+.lead-loading-spinner {
+  width: 42px;
+  height: 42px;
+  border: 4px solid rgb(255 255 255 / 55%);
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: lead-management-spin .75s linear infinite;
+}
+
+.lead-close-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(15 23 42 / 48%);
+}
+.lead-close-confirm-backdrop .lead-delete-dialog { width: min(420px, 100%); }
+.lead-export-success-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(15 23 42 / 58%);
+}
+.lead-export-success-dialog {
+  display: grid;
+  justify-items: center;
+  width: min(420px, 100%);
+  padding: 28px;
+  border: 1px solid #dbe4f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgb(15 23 42 / 24%);
+  text-align: center;
+}
+.lead-export-success-dialog h2 { margin: 12px 0 6px; color: #17345f; font-size: 20px; }
+.lead-export-success-dialog p { margin: 0 0 20px; color: #64748b; font-size: 13px; }
+.lead-export-success-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; color: #07804f; background: #e8f8f0; font-size: 25px; font-weight: 800; }
+.lead-export-success-dialog .lead-primary-button { min-width: 100px; }
 .lead-list-tabs button.is-active .lead-tab-count { background: #2563eb; color: #fff; }
 
 /* Pending Completion does not use stage filtering. */

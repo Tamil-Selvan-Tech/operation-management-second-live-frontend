@@ -89,10 +89,9 @@ function ReportDownloadSelect({ value, options, onChange, ariaLabel }) {
 }
 
 function ReportSkeleton() {
-  return <div className="sales-crm-report-skeleton" role="status" aria-label="Loading Sales CRM report" aria-live="polite">
-    <div className="sales-crm-report-skeleton-metrics">{Array.from({ length: 8 }, (_, index) => <div className="sales-crm-report-skeleton-card" key={index}><i /><i /><i /></div>)}</div>
-    <div className="sales-crm-report-skeleton-section"><i /><div>{STAGES.map(([key]) => <i key={key} />)}</div></div>
-    <div className="sales-crm-report-skeleton-section sales-crm-report-skeleton-table"><i />{Array.from({ length: 5 }, (_, index) => <i key={index} />)}</div>
+  return <div className="sales-crm-report-loading" role="status" aria-label="Loading Monthly Reports" aria-live="polite">
+    <span className="sales-crm-report-loading-spinner" aria-hidden="true" />
+    <strong>Loading Monthly Reports...</strong>
   </div>
 }
 
@@ -118,7 +117,7 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   const [sendReportOpen, setSendReportOpen] = useState(false)
   const [reportDownloadFilters, setReportDownloadFilters] = useState({ ...defaultExportFilters })
   const [loading, setLoading] = useState(true)
-  const [reloadKey, setReloadKey] = useState(0)
+  const [reloadKey, setReloadKey] = useState(1)
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false)
   const [periodDraft, setPeriodDraft] = useState({ month: defaultFilters.month, year: defaultFilters.year })
   const periodPickerRef = useRef(null)
@@ -132,6 +131,8 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
 
   const effectiveAppliedFilters = { ...(branchScoped ? { ...appliedFilters, branchId } : appliedFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
   const effectiveDraftFilters = { ...(branchScoped ? { ...draftFilters, branchId } : draftFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
+  const defaultDraftFilters = branchScoped ? { ...defaultFilters, branchId } : defaultFilters
+  const filtersChanged = Object.keys(defaultDraftFilters).some((key) => String(draftFilters[key] || '') !== String(defaultDraftFilters[key] || ''))
   const reportQuery = branchScoped && !branchId ? "" : buildQuery({ ...effectiveAppliedFilters, stage: '', status: '' }).toString()
   const effectiveDownloadFilters = { ...(branchScoped ? { ...reportDownloadFilters, branchId } : reportDownloadFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
   const blockInactiveAction = () => {
@@ -151,13 +152,14 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
 
   useEffect(() => {
     if (branchScoped && !branchId) return undefined
+    if (reloadKey === 0) return undefined
     let active = true
     request(`/sales-crm/reports/monthly?${reportQuery}`)
       .then((response) => { if (active) { setReport(response?.data || null); setError('') } })
       .catch((reason) => { if (active) setError(reason?.message || 'Unable to load Sales CRM report') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [branchId, branchScoped, reportQuery, reloadKey])
+  }, [branchId, branchScoped, reloadKey])
 
   useEffect(() => {
     if (branchScoped) return undefined
@@ -188,39 +190,36 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     setFilterError('')
   }
 
+  useEffect(() => {
+    const actions = document.querySelector('.sales-crm-report-filter-actions')
+    actions?.classList.toggle('is-hidden', !filtersChanged)
+  }, [filtersChanged])
+
   const applyStageStatusFilter = (key, value) => {
     setDraftFilters((current) => ({ ...current, [key]: value }))
-    setAppliedFilters((current) => ({ ...current, [key]: value }))
     setFilterError('')
     setError('')
     setSearch('')
     setSelectedMetric('')
     setTablePage(1)
-    window.requestAnimationFrame(() => document.getElementById('sales-crm-report-lead-breakdown')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   const updateBranchSalesAdmin = (value) => {
-    const nextFilters = { ...effectiveAppliedFilters, assignedToId: value }
     setDraftFilters((current) => ({ ...current, assignedToId: value }))
-    setAppliedFilters(nextFilters)
     setFilterError('')
     setError('')
     setSearch('')
     setSelectedMetric('')
     setTablePage(1)
-    setLoading(true)
   }
 
   const updateSalesAdminBranch = (value) => {
-    const nextFilters = { ...effectiveAppliedFilters, branchId: value }
     setDraftFilters((current) => ({ ...current, branchId: value }))
-    setAppliedFilters(nextFilters)
     setFilterError('')
     setError('')
     setSearch('')
     setSelectedMetric('')
     setTablePage(1)
-    setLoading(true)
   }
 
   useEffect(() => {
@@ -252,8 +251,6 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     setSearch('')
     setSelectedMetric('')
     setTablePage(1)
-    setLoading(true)
-    setReloadKey((value) => value + 1)
   }
   const applyFilters = () => {
     if (draftFilters.period === 'custom' && (!draftFilters.fromDate || !draftFilters.toDate)) {
@@ -272,9 +269,9 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     setSelectedMetric('')
     setTablePage(1)
     const nextFilters = { ...effectiveDraftFilters }
-    const nextQuery = branchScoped && !branchId ? '' : buildQuery({ ...nextFilters, stage: '', status: '' }).toString()
-    setLoading(nextQuery !== reportQuery)
+    setLoading(true)
     setAppliedFilters(nextFilters)
+    setReloadKey((value) => value + 1)
   }
 
   const resetFilters = () => {
@@ -287,10 +284,9 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     setSelectedMetric('')
     setTablePage(1)
     setPeriodPickerOpen(false)
-    const nextResetFilters = branchScoped ? { ...defaultFilters, branchId } : { ...defaultFilters }
-    const resetQuery = branchScoped && !branchId ? '' : buildQuery(nextResetFilters).toString()
-    setLoading(resetQuery !== reportQuery)
-    setReloadKey((value) => value + (resetQuery === reportQuery ? 1 : 0))
+    setReport(null)
+    setLoading(true)
+    setReloadKey((value) => value + 1)
   }
 
   const refreshReport = () => {

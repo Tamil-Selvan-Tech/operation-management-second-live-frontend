@@ -53,3 +53,5 @@
 @keyframes sales-admissions-table-shimmer { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 .sales-admission-source-badge{display:inline-flex!important;flex-direction:column;align-items:flex-start;gap:2px;border-radius:9px!important;padding:6px 9px!important;line-height:1.2}.sales-admission-source-badge strong{font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.sales-admission-source-badge span{font-size:11px;font-weight:700}
 .sales-admissions-summary article[role="button"]{cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}.sales-admissions-summary article[role="button"]:hover,.sales-admissions-summary article[role="button"].is-selected{border-color:#86afe8;box-shadow:0 8px 20px rgb(38 100 190 / 12%);transform:translateY(-1px)}.sales-admissions-summary article[role="button"]:focus-visible{outline:3px solid rgb(37 99 235 / 18%);outline-offset:2px}
+.sales-admission-view-batches > svg,
+.sales-admission-send-request > svg { width: 14px; height: 14px; flex: 0 0 14px; stroke-width: 2; }
