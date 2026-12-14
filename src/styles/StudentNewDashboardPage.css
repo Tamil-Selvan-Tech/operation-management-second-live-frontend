@@ -42,8 +42,12 @@
 @media (max-width: 900px) { .student-new-payment-summary { grid-template-columns:repeat(2,1fr); } }
 @media (max-width: 560px) { .student-new-payment-summary { grid-template-columns:1fr; }.student-new-payment-heading { flex-direction:column; }.student-new-next-payment { grid-template-columns:1fr 1fr; } }
 
-body.student-notification-menu-open { overflow: hidden; overscroll-behavior: none; }
-body.student-notification-menu-open .student-new-content { overscroll-behavior: none; }
+/* The notification list is a dropdown, not a modal. Locking body overflow
+   removes the page scrollbar and makes the dashboard jump horizontally/vertically
+   when the bell is opened. Keep the page scroll position and only contain
+   overscroll inside the dropdown list. */
+body.student-notification-menu-open { overscroll-behavior: none; overflow-anchor: none; }
+body.student-notification-menu-open .student-new-content { overscroll-behavior: none; overflow-anchor: none; }
 .notification-dropdown-list { max-height: min(560px, calc(100vh - 190px)); overflow-y: auto; overscroll-behavior: contain; }
 
 .student-new-shell {
@@ -1528,6 +1532,106 @@ body.student-notification-menu-open .student-new-content { overscroll-behavior: 
   width: 100%;
   max-width: 1400px;
   margin: 0 auto;
+}
+
+/* Calendar loading state mirrors the completed page so the layout does not jump. */
+.student-new-calendar-loading {
+  position: relative;
+}
+
+.student-calendar-skeleton {
+  display: block;
+  border-radius: 7px;
+  background: linear-gradient(100deg, #e8eef7 20%, #f8fafc 38%, #e8eef7 56%);
+  background-size: 220% 100%;
+  animation: student-calendar-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+
+@keyframes student-calendar-skeleton-shimmer {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+.student-calendar-skeleton-heading {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.student-calendar-skeleton-kicker { width: 116px; height: 10px; }
+.student-calendar-skeleton-title { width: min(290px, 62%); height: 30px; border-radius: 9px; }
+.student-calendar-skeleton-subtitle { width: min(520px, 88%); height: 13px; }
+
+.student-calendar-skeleton-summary { min-height: 96px; }
+.student-calendar-skeleton-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 96px;
+  padding: 16px;
+  border: 1px solid #e5eaf2;
+  border-radius: 14px;
+  background: #fff;
+}
+.student-calendar-skeleton-icon { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 11px; }
+.student-calendar-skeleton-content { display: grid; gap: 7px; min-width: 0; width: 100%; }
+.student-calendar-skeleton-label { width: 74%; height: 9px; }
+.student-calendar-skeleton-value { width: 92%; height: 15px; }
+.student-calendar-skeleton-note { width: 66%; height: 9px; }
+
+.student-calendar-skeleton-panel { min-height: 610px; }
+.student-calendar-skeleton-panel-copy { display: grid; gap: 8px; min-width: min(520px, 70%); }
+.student-calendar-skeleton-panel-title { width: 230px; height: 23px; border-radius: 8px; }
+.student-calendar-skeleton-panel-help { width: min(470px, 90%); height: 12px; }
+.student-calendar-skeleton-navigation { width: 150px; height: 50px; border-radius: 14px; }
+.student-calendar-skeleton-months,
+.student-calendar-skeleton-legend {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.student-calendar-skeleton-month { width: 92px; height: 31px; border-radius: 999px; }
+.student-calendar-skeleton-month:nth-child(2) { width: 116px; }
+.student-calendar-skeleton-month:nth-child(3) { width: 105px; }
+.student-calendar-skeleton-legend { margin-bottom: 16px; }
+.student-calendar-skeleton-legend-item { width: 74px; height: 22px; border-radius: 999px; }
+.student-calendar-skeleton-legend-item:nth-child(2) { width: 66px; }
+.student-calendar-skeleton-legend-item:nth-child(3) { width: 58px; }
+.student-calendar-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.student-calendar-skeleton-weekday { height: 34px; border-radius: 10px; }
+.student-calendar-skeleton-day { min-height: 112px; border-radius: 14px; }
+.student-calendar-skeleton-footer {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.student-calendar-skeleton-footer-item { height: 44px; border-radius: 10px; }
+.student-calendar-loading-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .student-calendar-skeleton-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-calendar-skeleton-card:last-child { grid-column: 1 / -1; }
+  .student-calendar-skeleton-panel { overflow-x: auto; }
+  .student-calendar-skeleton-panel > * { min-width: 720px; }
+}
+
+@media (max-width: 560px) {
+  .student-calendar-skeleton-summary { grid-template-columns: 1fr; }
+  .student-calendar-skeleton-card:last-child { grid-column: auto; }
+  .student-calendar-skeleton-panel { padding: 16px; }
+  .student-calendar-skeleton-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .student-new-calendar-hero {

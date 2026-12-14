@@ -49,7 +49,7 @@ import {
 import { StudentCalendarPanel } from '../components/StudentCalendarPanel'
 import { NotificationBell } from '../components/NotificationBell'
 import { getStudentCalendarAttendance } from '../lib/studentAttendanceCalendar'
-import { saveStudentCalendarSummary } from '../lib/studentCalendarSummary'
+import { getStudentCalendarSummary, saveStudentCalendarSummary } from '../lib/studentCalendarSummary'
 import { buildStudentCourseCalendar, toCalendarDateKey } from '../lib/studentCalendar'
 import { getBranchStudentLedger } from '../services/branchLedgerService'
 import { loadBranchPaymentHistoryEntries } from '../lib/branchPaymentHistoryStore'
@@ -876,20 +876,35 @@ export function StudentNewDashboardPage() {
      if (!isMounted) return
      setAttendanceLoading(true)
      setAttendanceError('')
-     const courses = activeDashboardCourses.length ? activeDashboardCourses : [{ courseId: '' }]
-     return Promise.all(courses.map(async (course) => {
+     const courses = activeDashboardCourses.filter((course) => String(course.courseId || '').trim())
+     if (!courses.length) {
+       setAttendanceOverviews({})
+       setSelectedAttendanceCourseId('')
+       setAttendanceOverview(null)
+       setAttendanceLoading(false)
+       return undefined
+     }
+     return Promise.allSettled(courses.map(async (course) => {
        const overview = await getCurrentStudentAttendanceOverview(course.courseId)
        return [String(course.courseId || ''), overview]
      }))
-       .then((entries) => {
+       .then((results) => {
          if (!isMounted) return
-         const byCourse = Object.fromEntries(entries)
+         const fulfilled = results.filter((result) => result.status === 'fulfilled').map((result) => result.value)
+         const byCourse = Object.fromEntries(fulfilled)
          setAttendanceOverviews(byCourse)
          const nextCourseId = defaultAttendanceCourseId
          setSelectedAttendanceCourseId(nextCourseId)
          setAttendanceOverview(byCourse[nextCourseId] || Object.values(byCourse)[0] || null)
+         // A student can legitimately have no attendance calendar yet (for
+         // example before a batch/course period is configured). Keep the
+         // dashboard usable in that case and show the empty-state copy rather
+         // than a misleading network error with a Retry button.
+         setAttendanceError('')
+         if (!fulfilled.length) {
+           console.warn('Attendance overview unavailable; showing empty state.', results.find((result) => result.status === 'rejected')?.reason)
+         }
        })
-       .catch((error) => { if (isMounted) setAttendanceError(error?.message || 'Unable to load attendance.') })
        .finally(() => { if (isMounted) setAttendanceLoading(false) })
    })
    return () => { isMounted = false }
@@ -921,7 +936,11 @@ export function StudentNewDashboardPage() {
      if (!studentRecord) return studentRecord
 
      try {
-       const calendar = calendarOverride === undefined ? await getCurrentBranchStudentCalendar() : calendarOverride
+       // Reuse the last successful calendar while the API refreshes. This keeps
+       // the Calendar tab ready when the student returns to it after switching
+       // browser tabs or another dashboard section.
+       let calendar = calendarOverride === undefined ? await getCurrentBranchStudentCalendar() : calendarOverride
+       if (!calendar) calendar = getStudentCalendarSummary(studentRecord)
        if (!calendar) return studentRecord
        const calendarStudent = {
          ...studentRecord,
@@ -1015,7 +1034,10 @@ export function StudentNewDashboardPage() {
    }
 
    void loadStudent()
+   let refreshPromise = null
    const refreshCalendar = async () => {
+     if (refreshPromise) return refreshPromise
+     refreshPromise = (async () => {
      try {
        const calendar = await getCurrentBranchStudentCalendar()
        if (isMounted) setStudent(current => {
@@ -1033,7 +1055,15 @@ export function StudentNewDashboardPage() {
          })
          return refreshedStudent
        })
-     } catch (error) { if (isMounted) setLoadError(error.message || 'Unable to refresh calendar') }
+     } catch (error) {
+       // Calendar refresh is background work. Keep the existing calendar on
+       // screen instead of replacing it with a page-level loading/error state.
+       if (isMounted) console.warn('Background calendar refresh unavailable.', error)
+     } finally {
+       refreshPromise = null
+     }
+     })()
+     return refreshPromise
    }
    const timer = setInterval(refreshCalendar, 30000)
    window.addEventListener('institute-leave-updated', refreshCalendar)
@@ -1191,16 +1221,28 @@ const reloadAttendance = () => {
   setAttendanceOverview(null)
   setAttendanceError('')
   setAttendanceLoading(true)
-  Promise.all(activeDashboardCourses.map(async (course) => {
+  const courses = activeDashboardCourses.filter((course) => String(course.courseId || '').trim())
+  if (!courses.length) {
+    setAttendanceOverviews({})
+    setSelectedAttendanceCourseId('')
+    setAttendanceOverview(null)
+    setAttendanceLoading(false)
+    return
+  }
+  Promise.allSettled(courses.map(async (course) => {
     const overview = await getCurrentStudentAttendanceOverview(course.courseId)
     return [String(course.courseId || ''), overview]
   }))
-    .then((entries) => {
-      const byCourse = Object.fromEntries(entries)
+    .then((results) => {
+      const fulfilled = results.filter((result) => result.status === 'fulfilled').map((result) => result.value)
+      const byCourse = Object.fromEntries(fulfilled)
       setAttendanceOverviews(byCourse)
       setAttendanceOverview(byCourse[selectedAttendanceCourseId] || Object.values(byCourse)[0] || null)
+      setAttendanceError('')
+      if (!fulfilled.length) {
+        console.warn('Attendance retry unavailable; showing empty state.', results.find((result) => result.status === 'rejected')?.reason)
+      }
     })
-    .catch((error) => setAttendanceError(error?.message || 'Unable to load attendance.'))
     .finally(() => setAttendanceLoading(false))
 }
 
@@ -1611,7 +1653,7 @@ const handleLogoutConfirm = async () => {
                     <div className="student-attendance-course-bar"><label className="student-attendance-course-select"><small>SELECT COURSE ATTENDANCE</small><select value={selectedAttendanceCourseId} onChange={(event) => selectAttendanceCourse(event.target.value)} aria-label="Select course attendance">{activeDashboardCourses.map((course, index) => <option key={course.courseId || index} value={String(course.courseId || '')}>{course.courseName}</option>)}</select></label><div className="student-attendance-batch-field"><small>BATCH</small><span>{courseAttendanceBatch || 'Batch not assigned'}</span></div></div>
                     <div className="student-attendance-tabs" role="tablist" aria-label="Attendance period"><button type="button" className={attendanceTab === 'daily' ? 'is-active' : ''} onClick={() => setAttendanceTab('daily')}>Daily</button><button type="button" className={attendanceTab === 'weekly' ? 'is-active' : ''} onClick={() => setAttendanceTab('weekly')}>Weekly</button><button type="button" className={attendanceTab === 'monthly' ? 'is-active' : ''} onClick={() => setAttendanceTab('monthly')}>Monthly</button></div>
                     {attendanceView.length ? <AttendanceChart items={attendanceView} period={attendanceTab} /> : <div className="student-dashboard-empty"><p>No attendance records available for this course period.</p></div>}
-                  </> : null}
+                  </> : <div className="student-dashboard-empty"><p>No attendance records available for this course period.</p></div>}
                 </section>
 
                 <section className="student-dashboard-panel student-today-combined-panel">

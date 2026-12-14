@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getCitiesOfState, getCountries, getStatesOfCountry } from '@countrystatecity/countries-browser'
 import html2pdf from 'html2pdf.js'
@@ -1591,7 +1592,10 @@ const filteredBranches = useMemo(() => {
 
     const triggerRect = target?.getBoundingClientRect?.()
     const menuWidth = 132
-    const menuHeight = 160
+    // The menu contains one or two compact actions.  Keeping this close to
+    // the real rendered height prevents middle rows from being pushed to the
+    // top of the viewport unnecessarily.
+    const menuHeight = 88
     const gap = 8
     const viewportWidth = window.innerWidth
     const viewportHeight = window.innerHeight
@@ -3099,8 +3103,8 @@ const filteredBranches = useMemo(() => {
                                   <MoreVertical size={18} strokeWidth={2.3} />
                                 </button>
 
-                                <div
-                                  className="branch-actions-menu"
+                                {actionMenuBranchId === branch.id && actionMenuPosition ? createPortal(<div
+                                  className="branch-actions-menu is-floating"
                                   role="menu"
                                   aria-label={`${branch.branchName} actions`}
                                   onMouseEnter={() => {
@@ -3112,14 +3116,14 @@ const filteredBranches = useMemo(() => {
                                       setActionMenuPosition(null)
                                     }, 350)
                                   }}
-                                  style={actionMenuPosition ? {
+                                  style={{
                                     position: 'fixed',
-                                    top: String(actionMenuPosition.top) + 'px',
-                                    left: String(actionMenuPosition.left) + 'px',
+                                    top: `${actionMenuPosition.top}px`,
+                                    left: `${actionMenuPosition.left}px`,
                                     right: 'auto',
                                     bottom: 'auto',
                                     zIndex: 1000,
-                                  } : undefined}
+                                  }}
                                 >
                                   <button type="button" role="menuitem" onClick={() => openViewBranch(branch)}>
                                     View Details
@@ -3129,7 +3133,7 @@ const filteredBranches = useMemo(() => {
                                       Resend Mail
                                     </button>
                                   ) : null}
-                                </div>
+                                </div>, document.body) : null}
                               </div>
                             </td>
                           </tr>
@@ -3177,8 +3181,8 @@ const filteredBranches = useMemo(() => {
                                   <MoreVertical size={18} strokeWidth={2.3} />
                                 </button>
 
-                                <div
-                                  className="branch-actions-menu"
+                                {actionMenuBranchId === branch.id && actionMenuPosition ? createPortal(<div
+                                  className="branch-actions-menu is-floating"
                                   role="menu"
                                   aria-label={`${branch.branchName} actions`}
                                   onMouseEnter={() => {
@@ -3190,19 +3194,19 @@ const filteredBranches = useMemo(() => {
                                       setActionMenuPosition(null)
                                     }, 350)
                                   }}
-                                  style={actionMenuPosition ? {
+                                  style={{
                                     position: 'fixed',
-                                    top: String(actionMenuPosition.top) + 'px',
-                                    left: String(actionMenuPosition.left) + 'px',
+                                    top: `${actionMenuPosition.top}px`,
+                                    left: `${actionMenuPosition.left}px`,
                                     right: 'auto',
                                     bottom: 'auto',
                                     zIndex: 1000,
-                                  } : undefined}
+                                  }}
                                 >
                                   <button type="button" role="menuitem" onClick={() => openViewBranch(branch)}>
                                     View
                                   </button>
-                                </div>
+                                </div>, document.body) : null}
                               </div>
                             </div>
                           </div>
