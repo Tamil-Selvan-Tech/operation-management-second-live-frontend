@@ -15,8 +15,8 @@ function TestCell({ test }) {
 function AcademicReportSkeleton() {
   return <div className="academic-report-loading-table-wrap" aria-label="Loading academic test report" aria-busy="true">
     <table className="academic-report-table academic-report-student-table academic-report-loading-table">
-      <thead><tr><th><span /></th><th><span /></th><th><span /></th></tr></thead>
-      <tbody><tr><td><span /><span /></td><td><span /></td><td><span /></td></tr></tbody>
+      <thead><tr>{Array.from({ length: 7 }, (_, index) => <th key={`report-head-${index}`}><span /></th>)}</tr></thead>
+      <tbody><tr>{Array.from({ length: 7 }, (_, index) => <td key={`report-cell-${index}`}><span />{index === 0 ? <span /> : null}</td>)}</tr></tbody>
     </table>
   </div>
 }

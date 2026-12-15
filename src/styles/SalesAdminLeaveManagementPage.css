@@ -7,3 +7,20 @@
 .sales-admin-leave-action-dropdown{position:absolute;top:auto;bottom:calc(100% + 8px);right:0;z-index:100;display:grid;min-width:112px;padding:4px;border:1px solid #d7e1ef;border-radius:8px;background:#fff;box-shadow:0 14px 30px rgba(30,69,120,.2)}.sales-admin-leave-action-dropdown button{padding:8px 10px;border:0;border-radius:5px;background:#fff;text-align:left;color:#2563eb;font:inherit;font-size:11px;font-weight:800;cursor:pointer}.sales-admin-leave-action-dropdown button:hover{background:#f3f7ff}.sales-admin-leave-action-dropdown button:last-child{color:#b42318}.sales-admin-leave-actions{position:relative}
 .sales-admin-leave-confirm-modal{width:min(430px,100%);padding:24px}.sales-admin-leave-confirm-modal h3{margin:0 0 9px;color:#17345f;font-size:18px;line-height:1.3}.sales-admin-leave-confirm-modal p{margin:0 0 22px;color:#64748b;font-size:13px;line-height:1.5}.sales-admin-leave-confirm-modal .sales-admin-leave-modal-actions{justify-content:flex-end;padding:0;border-top:0}.sales-admin-leave-confirm-modal .sales-admin-leave-submit{min-height:40px}.sales-admin-leave-confirm-modal .sales-admin-leave-cancel{min-height:40px}
 .sales-admin-leave-saving-overlay{position:fixed;inset:0;z-index:1800;display:grid;place-items:center;align-content:center;gap:12px;background:rgba(15,23,42,.48);color:#2563eb;pointer-events:auto}.sales-admin-leave-saving-overlay strong{padding:8px 12px;border-radius:8px;background:#fff}.sales-admin-leave-saving-spinner{width:40px;height:40px;border:4px solid #dbeafe;border-top-color:#2563eb;border-radius:50%;animation:sales-admin-leave-saving-spin .75s linear infinite}@keyframes sales-admin-leave-saving-spin{to{transform:rotate(360deg)}}
+
+/* Point 88: lock Leave Management while a request is being submitted or updated. */
+.sales-admin-leave-modal-backdrop.is-saving { cursor: wait; }
+.sales-admin-leave-modal-backdrop.is-saving .sales-admin-leave-modal {
+  pointer-events: none;
+}
+.sales-admin-leave-modal-backdrop.is-saving .sales-admin-leave-submit {
+  pointer-events: auto;
+  cursor: wait;
+  opacity: .78;
+}
+.sales-admin-leave-primary:disabled,
+.sales-admin-leave-close:disabled,
+.sales-admin-leave-cancel:disabled {
+  cursor: wait;
+  opacity: .62;
+}

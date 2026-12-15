@@ -15,3 +15,93 @@
  .sales-admin-upload-detail-meta{grid-template-columns:repeat(4,minmax(0,1fr))}.sales-admin-upload-detail-meta::after{content:"PROGRESS\A" var(--sales-upload-progress,"0%");white-space:pre;display:grid;align-content:center;gap:4px;padding:10px 14px;border:1px solid #dfe9f5;border-radius:12px;background:#fff;color:#173767;font-size:13px;font-weight:900;line-height:1.55}.sales-admin-upload-detail-meta::first-line{color:#7086a2;font-size:10px}
  .sales-admin-upload-detail-meta::after{content:"PROGRESS\A" var(--sales-upload-progress,"0%")!important;display:flex!important;flex-direction:column;justify-content:center;min-height:58px;box-sizing:border-box}
 .sales-admin-upload-table th:nth-child(2),.sales-admin-upload-table td:nth-child(2){min-width:260px;max-width:300px}.sales-admin-upload-table th:nth-child(3),.sales-admin-upload-table td:nth-child(3){min-width:170px}.sales-admin-upload-file strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Point 87: keep Uploads values aligned inside the available content width. */
+.sales-admin-uploads-page .sales-admin-upload-table-wrap,
+.sales-admin-upload-detail .sales-admin-upload-detail-table-wrap {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: visible;
+}
+.sales-admin-uploads-page .sales-admin-upload-table,
+.sales-admin-upload-detail .sales-admin-upload-detail-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.sales-admin-uploads-page .sales-admin-upload-table th,
+.sales-admin-uploads-page .sales-admin-upload-table td,
+.sales-admin-upload-detail .sales-admin-upload-detail-table th,
+.sales-admin-upload-detail .sales-admin-upload-detail-table td {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: middle;
+}
+.sales-admin-uploads-page .sales-admin-upload-file strong {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* Point 87 refinement: balanced columns prevent values from overlapping after the scrollbar removal. */
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(1),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(1) { width: 5%; }
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(2),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(2) { width: 23%; }
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(3),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(3) { width: 12%; }
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(4),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(4) { width: 12%; }
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(5),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(5),
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(6),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(6),
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(7),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(7),
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(8),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(8) { width: 7.5%; }
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(9),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(9) { width: 10%; }
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(10),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(10) { width: 7.5%; }
+.sales-admin-uploads-page .sales-admin-upload-table td { line-height: 1.35; }
+.sales-admin-uploads-page .sales-admin-upload-file { grid-template-columns: 18px minmax(0, 1fr); align-items: start; }
+.sales-admin-uploads-page .sales-admin-upload-file strong,
+.sales-admin-uploads-page .sales-admin-upload-file small,
+.sales-admin-uploads-page .sales-admin-upload-role { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(3),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(4) { font-size: 11px; }
+
+/* Upload history: preserve readable table columns with a normal horizontal scroll. */
+.sales-admin-uploads-page .sales-admin-upload-table-wrap,
+.sales-admin-upload-detail .sales-admin-upload-detail-table-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #7aaee8 #e8f0fa;
+}
+.sales-admin-uploads-page .sales-admin-upload-table-wrap::-webkit-scrollbar,
+.sales-admin-upload-detail .sales-admin-upload-detail-table-wrap::-webkit-scrollbar { height: 9px; }
+.sales-admin-uploads-page .sales-admin-upload-table-wrap::-webkit-scrollbar-track,
+.sales-admin-upload-detail .sales-admin-upload-detail-table-wrap::-webkit-scrollbar-track { background: #e8f0fa; border-radius: 8px; }
+.sales-admin-uploads-page .sales-admin-upload-table-wrap::-webkit-scrollbar-thumb,
+.sales-admin-upload-detail .sales-admin-upload-detail-table-wrap::-webkit-scrollbar-thumb { background: #7aaee8; border-radius: 8px; }
+.sales-admin-uploads-page .sales-admin-upload-table,
+.sales-admin-upload-detail .sales-admin-upload-detail-table {
+  width: max-content;
+  min-width: 1120px;
+  table-layout: auto;
+}
+.sales-admin-uploads-page .sales-admin-upload-table th,
+.sales-admin-uploads-page .sales-admin-upload-table td,
+.sales-admin-upload-detail .sales-admin-upload-detail-table th,
+.sales-admin-upload-detail .sales-admin-upload-detail-table td {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.sales-admin-uploads-page .sales-admin-upload-table th:nth-child(2),
+.sales-admin-uploads-page .sales-admin-upload-table td:nth-child(2) { min-width: 260px; max-width: 320px; }
+.sales-admin-uploads-page .sales-admin-upload-file strong { white-space: normal; }

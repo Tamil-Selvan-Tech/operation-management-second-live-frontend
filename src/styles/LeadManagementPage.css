@@ -1523,3 +1523,149 @@ body.lead-management-exporting .lead-export-confirm-backdrop { pointer-events: a
 .lead-skeleton-grid i:nth-child(5) { max-width: 60%; }
 .lead-skeleton-grid i:nth-child(6) { max-width: 76%; }
 @keyframes lead-table-skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+/* Point 78: keep Lead Management values inside the available card width. */
+.lead-management-page .lead-table-scroll,
+.lead-management-page .lead-pending-table-card .lead-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+}
+.lead-management-page .lead-table,
+.lead-management-page .lead-pending-table-card .lead-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  table-layout: fixed !important;
+}
+.lead-management-page .lead-table th,
+.lead-management-page .lead-table td {
+  min-width: 0 !important;
+  max-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.lead-management-page .lead-pending-table-card .lead-table th:last-child,
+.lead-management-page .lead-pending-table-card .lead-table td:last-child {
+  width: 112px !important;
+  min-width: 112px !important;
+  max-width: 112px;
+  white-space: normal;
+}
+
+/* Point 79: polished Lead Management action menu interaction. */
+.lead-actions .lead-menu-toggle {
+  display: inline-grid !important;
+  place-items: center;
+  width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  border: 1px solid #d7e3f2 !important;
+  border-radius: 10px !important;
+  color: #315d93 !important;
+  background: #fff !important;
+  font-size: 22px !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  transition: border-color .16s ease, background-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.lead-actions .lead-menu-toggle:hover,
+.lead-actions .lead-menu-toggle:focus-visible,
+.lead-actions.is-open .lead-menu-toggle {
+  border-color: #76a9e5 !important;
+  color: #145fc0 !important;
+  background: #edf5ff !important;
+  box-shadow: 0 5px 14px rgba(37, 99, 235, .16) !important;
+  outline: none !important;
+}
+.lead-actions .lead-menu-toggle:active { transform: scale(.94); }
+.lead-actions-menu {
+  display: grid !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-5px) scale(.98);
+  transform-origin: top right;
+  transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+}
+.lead-actions:hover .lead-actions-menu,
+.lead-actions.is-open .lead-actions-menu,
+.lead-actions:focus-within .lead-actions-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.lead-actions-menu > button {
+  transition: background-color .14s ease, color .14s ease, transform .14s ease;
+}
+.lead-actions-menu > button:hover,
+.lead-actions-menu > button:focus-visible {
+  background: #edf5ff !important;
+  color: #145fc0 !important;
+  outline: none;
+  transform: translateX(2px);
+}
+.lead-actions-menu > button.is-danger:hover,
+.lead-actions-menu > button.is-danger:focus-visible {
+  color: #b42318 !important;
+  background: #fff1f0 !important;
+}
+
+/* The toggle text is injected by LeadManagementPage; avoid rendering a second pseudo-icon. */
+.lead-actions .lead-menu-toggle::after { content: none !important; }
+
+/* Point 80: consistent interaction treatment across Active, Fresh and Deleted lead lists. */
+.lead-management-page .lead-table-card,
+.lead-management-page .lead-pending-table-card {
+  min-width: 0;
+}
+.lead-management-page .lead-table tbody tr {
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+.lead-management-page .lead-table tbody tr:hover {
+  background: #f8fbff;
+}
+.lead-management-page .lead-table tbody tr:focus-within {
+  background: #f1f7ff;
+  box-shadow: inset 3px 0 0 #3b82f6;
+}
+.lead-management-page .lead-deleted-row {
+  cursor: pointer;
+}
+.lead-management-page .lead-pending-table-card .lead-pending-complete-button {
+  min-height: 34px;
+  border-radius: 8px;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.lead-management-page .lead-pending-table-card .lead-pending-complete-button:hover {
+  box-shadow: 0 5px 12px rgba(37, 99, 235, .18);
+  transform: translateY(-1px);
+}
+
+/* Point 81: show progress on the selected Fresh Lead while its form is prepared. */
+.lead-management-page .lead-pending-complete-button.is-loading {
+  min-width: 112px;
+  opacity: .78;
+  cursor: wait;
+  pointer-events: none;
+  transform: none;
+}
+.lead-management-page .lead-pending-complete-button:disabled {
+  cursor: wait;
+}
+.lead-management-page .lead-action-spinner {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 7px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: lead-management-spin .7s linear infinite;
+}
+@keyframes lead-management-spin {
+  to { transform: rotate(360deg); }
+}

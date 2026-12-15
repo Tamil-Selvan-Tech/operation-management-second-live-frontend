@@ -139,3 +139,28 @@
   .student-academic-report-page .academic-report-loading-course-header{align-items:flex-start;flex-direction:column;gap:10px;min-height:0}
   .academic-report-loading-course-header span:last-child{margin-left:0}
 }
+/* Student report skeleton mirrors the full-width report table while data loads. */
+.student-academic-report-page .academic-report-loading-table {
+  width: 100%;
+  min-width: 920px;
+  table-layout: fixed;
+}
+.student-academic-report-page .academic-report-loading-table th,
+.student-academic-report-page .academic-report-loading-table td {
+  height: 62px;
+  padding: 16px 18px;
+}
+.student-academic-report-page .academic-report-loading-table th span {
+  width: 74%;
+  height: 14px;
+}
+.student-academic-report-page .academic-report-loading-table th:nth-child(1) span { width: 82%; }
+.student-academic-report-page .academic-report-loading-table th:nth-child(2) span { width: 66%; }
+.student-academic-report-page .academic-report-loading-table td span { width: 78%; }
+.student-academic-report-page .academic-report-loading-table td:first-child span:first-child { width: 88%; }
+.student-academic-report-page .academic-report-loading-table td:first-child span + span { width: 64%; margin-top: 8px; }
+.student-academic-report-page .academic-report-loading-table td:last-child span { width: 48%; }
+@media (max-width: 800px) {
+  .student-academic-report-page .academic-report-loading-table-wrap { overflow-x: auto; }
+  .student-academic-report-page .academic-report-loading-table { min-width: 920px; }
+}

@@ -89,9 +89,11 @@ function ReportDownloadSelect({ value, options, onChange, ariaLabel }) {
 }
 
 function ReportSkeleton() {
-  return <div className="sales-crm-report-loading" role="status" aria-label="Loading Monthly Reports" aria-live="polite">
-    <span className="sales-crm-report-loading-spinner" aria-hidden="true" />
-    <strong>Loading Monthly Reports...</strong>
+  return <div className="sales-crm-report-skeleton" role="status" aria-label="Loading Monthly Reports" aria-live="polite">
+    <div className="sales-crm-report-skeleton-context"><span /><span /></div>
+    <div className="sales-crm-report-skeleton-metrics">{[1, 2, 3, 4, 5].map((item) => <div className="sales-crm-report-skeleton-card" key={item}><span className="is-icon" /><span className="is-label" /><span className="is-value" /><span className="is-helper" /></div>)}</div>
+    <section className="sales-crm-report-skeleton-panel"><div className="sales-crm-report-skeleton-heading"><span className="is-title" /><span className="is-copy" /></div><div className="sales-crm-report-skeleton-stage-grid">{[1, 2, 3, 4, 5].map((item) => <div className="sales-crm-report-skeleton-stage" key={item}><span className="is-stage-label" /><span className="is-stage-value" /><span className="is-track" /></div>)}</div></section>
+    <section className="sales-crm-report-skeleton-panel is-table"><div className="sales-crm-report-skeleton-heading"><span className="is-title" /><span className="is-search" /></div><div className="sales-crm-report-skeleton-table">{[1, 2, 3, 4, 5].map((item) => <div className="sales-crm-report-skeleton-row" key={item}>{[1, 2, 3, 4, 5, 6].map((cell) => <span key={cell} />)}</div>)}</div></section>
   </div>
 }
 

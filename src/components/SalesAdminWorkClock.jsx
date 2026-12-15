@@ -53,7 +53,7 @@ export function SalesAdminWorkClock({ name = 'Sales Admin', salesAdminId = '', o
       setStatus(received)
       onStatusChange?.(received)
       setError('')
-      if (next?.mandatoryLoginRequired) setOpen(true)
+      // Work Log opens only when the user clicks the header button; do not auto-open on page refresh.
     } catch (reason) {
       setError(errorMessage(reason, 'Work Log status is unavailable right now.'))
     }

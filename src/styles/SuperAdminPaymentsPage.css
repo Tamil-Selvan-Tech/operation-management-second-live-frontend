@@ -195,7 +195,7 @@
 .super-admin-payment-section-heading p { margin: 0; color: #7188a1; font-size: 13px; }
 .super-admin-payment-modal-table th, .super-admin-payment-modal-table td { height: 44px; }
 .super-admin-payment-modal-table tbody tr:nth-child(even) { background: #f8fbff; }
-.super-admin-payment-receipt-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 92px; min-height: 32px; box-sizing: border-box; white-space: nowrap; font-size: 13px; line-height: 18px; }
+.super-admin-payment-receipt-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 122px; min-width: 122px; min-height: 32px; box-sizing: border-box; white-space: nowrap; font-size: 13px; line-height: 18px; }
 .super-admin-payments-page > .super-admin-payments-table-wrap table { min-width: 0; table-layout: fixed; }
 .super-admin-payments-page > .super-admin-payments-table-wrap th,
 .super-admin-payments-page > .super-admin-payments-table-wrap td { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }

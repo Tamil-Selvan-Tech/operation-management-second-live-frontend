@@ -145,15 +145,15 @@ export default function StudentAcademicTestsPage({ embedded = false, courseId = 
     {error && <div className="academic-student-error">{error}</div>}
     {resultError && <div className="academic-student-error">{resultError}</div>}
     {projectRows.length > 0 && <div className="academic-student-tabs" role="tablist" aria-label="Academic test type"><button type="button" className={activeTab === 'test' ? 'active' : ''} onClick={() => setActiveTab('test')}>Test</button><button type="button" className={activeTab === 'project' ? 'active' : ''} onClick={() => setActiveTab('project')}>Project</button></div>}
-    <div className="academic-student-card"><div className="academic-student-table-wrap"><table>{activeTab === 'project' ? <><thead><tr><th>Test Name</th><th>Course</th><th>Total Project Mark</th><th>Status</th><th>Project Details</th><th>Action</th></tr></thead><tbody>
-      {loading ? <tr className="academic-student-skeleton-row" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <td key={index}><span /></td>)}</tr> : projectRows.length ? academicPageRows.map((test) => {
+    <div className="academic-student-card"><div className="academic-student-table-wrap"><table className={`academic-student-table ${activeTab === 'project' ? 'is-project' : 'is-test'}`}>{activeTab === 'project' ? <><thead><tr><th>Test Name</th><th>Course</th><th>Total Project Mark</th><th>Status</th><th>Project Details</th><th>Action</th></tr></thead><tbody>
+      {loading ? Array.from({ length: 5 }, (_, rowIndex) => <tr className="academic-student-skeleton-row" aria-hidden="true" key={`project-skeleton-${rowIndex}`}>{Array.from({ length: 6 }, (_, index) => <td key={index}><span /></td>)}</tr>) : projectRows.length ? academicPageRows.map((test) => {
         const submitted = ['SUBMITTED', 'GRADED'].includes(test.projectSubmission?.status)
         const status = submitted ? 'Submitted' : projectStatus(test)
         const available = status === 'AVAILABLE' && test.projectStatus === 'PREPARED'
         return <tr key={test.id}><td>{test.testName || 'Academic Test'}</td><td>{test.course?.name || '-'}</td><td>{test.projectMarks ?? 0}</td><td>{status === 'CANCELLED' ? 'Cancelled' : status}</td><td><button type="button" className="academic-student-link academic-student-view-project" onClick={() => setSelectedProject(test)}>View Project</button></td><td>{submitted ? <button type="button" className="academic-student-link" disabled>Submitted</button> : <button type="button" className="academic-student-link" disabled={!available || projectSubmittingId === test.id} onClick={() => { setProjectSubmitTarget(test); setError('') }}>{available ? 'Submit Project' : status === 'CANCELLED' ? 'Project Cancelled' : 'Unavailable'}</button>}</td></tr>
       }) : <tr><td colSpan="6">No Projects available.</td></tr>}
     </tbody></> : <><thead><tr><th>Test Name</th><th>Course</th><th>Date</th><th>Timing</th><th>Total Questions</th><th>Total Marks</th><th>Status</th><th>Result</th><th>Action</th></tr></thead><tbody>
-      {loading ? <tr className="academic-student-skeleton-row" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <td key={index}><span /></td>)}</tr> : testRows.length ? academicPageRows.map((test) => {
+      {loading ? Array.from({ length: 5 }, (_, rowIndex) => <tr className="academic-student-skeleton-row" aria-hidden="true" key={`test-skeleton-${rowIndex}`}>{Array.from({ length: 9 }, (_, index) => <td key={index}><span /></td>)}</tr>) : testRows.length ? academicPageRows.map((test) => {
         const submitted = ['SUBMITTED', 'EVALUATED'].includes(test.submission?.status)
         const notAttended = test.submission?.status === 'NOT_ATTENDED'
         const actionDisabled = !submitted && test.status !== 'AVAILABLE'
