@@ -13,10 +13,12 @@ function TestCell({ test }) {
 }
 
 function AcademicReportSkeleton() {
-  return <section className="academic-report-card academic-report-loading-card" aria-label="Loading academic test report" aria-busy="true">
-    <div className="academic-report-card-title"><span /><span /></div>
-    <div className="academic-report-loading-table">{Array.from({ length: 4 }, (_, row) => <div key={row}>{Array.from({ length: 7 }, (_, column) => <span key={column} />)}</div>)}</div>
-  </section>
+  return <div className="academic-report-loading-table-wrap" aria-label="Loading academic test report" aria-busy="true">
+    <table className="academic-report-table academic-report-student-table academic-report-loading-table">
+      <thead><tr><th><span /></th><th><span /></th><th><span /></th></tr></thead>
+      <tbody><tr><td><span /><span /></td><td><span /></td><td><span /></td></tr></tbody>
+    </table>
+  </div>
 }
 
 export default function StudentAcademicTestReportPage({ embedded = false, courseId = '' }) {
@@ -27,6 +29,6 @@ export default function StudentAcademicTestReportPage({ embedded = false, course
   const student = report?.student
   const tests = student?.tests || []
   const hasProject = Boolean(student?.project)
-  if (loading) return <main className={`academic-report-page student-academic-report-page ${embedded ? 'is-embedded' : ''}`}><div className="academic-report-heading"><div><p className="academic-report-kicker">STUDENT ACADEMIC TEST REPORT</p><h1>My Academic Test Report</h1><p>Loading report details...</p></div></div>{error && <div className="academic-report-error">{error}</div>}<AcademicReportSkeleton /></main>
+  if (loading) return <main className={`academic-report-page student-academic-report-page ${embedded ? 'is-embedded' : ''}`}><div className="academic-report-heading"><div><p className="academic-report-kicker">STUDENT ACADEMIC TEST REPORT</p><h1>My Academic Test Report</h1><p>Loading report details...</p></div></div>{error && <div className="academic-report-error">{error}</div>}<div className="academic-report-loading-content"><div className="academic-report-loading-course-header"><span /><span /><span /></div><AcademicReportSkeleton /></div></main>
   return <main className={`academic-report-page student-academic-report-page ${embedded ? 'is-embedded' : ''}`}><div className="academic-report-heading"><div><p className="academic-report-kicker">STUDENT ACADEMIC TEST REPORT</p><h1>{student?.student?.studentName || 'My Academic Test Report'}</h1><p>{report?.batch?.batchName || '-'} · {report?.course?.name || '-'} · {report?.totalTests || 0} tests</p></div></div>{error && <div className="academic-report-error">{error}</div>}{loading ? <section className="academic-report-card"><div className="academic-report-card-title"><h2>Loading report...</h2></div></section> : student ? <section className="academic-report-card"><div className="academic-report-card-title"><div><h2>{report.batch?.batchName || 'Academic Test Report'}</h2><p>{report.batch?.batchId || '-'} · {report.course?.name || '-'}</p></div><span>{report.totalTests || tests.length} tests</span></div><div className="academic-report-table-wrap"><table className="academic-report-table academic-report-student-table"><thead><tr><th>Student</th><th>Student ID</th>{tests.map((test) => <th key={test.testNumber}>Test {test.testNumber}</th>)}{hasProject && <th>Project</th>}<th>Overall Test %</th>{hasProject && <th>Overall Project %</th>}</tr></thead><tbody><tr><td><strong>{student.student?.studentName}</strong><small>{student.student?.emailAddress}</small></td><td>{student.student?.studentId}</td>{tests.map((test) => <td key={test.testNumber}><TestCell test={test} /></td>)}{hasProject && <td><div className="academic-report-final"><strong>{student.project.marksAwarded == null ? '-' : `${student.project.marksAwarded}/${student.project.totalMarks}`}</strong>{student.project.percentage != null && <small className="academic-report-cell-percent">{student.project.percentage}%</small>}<em className={resultClass(student.project.result)}>{student.project.result || ''}</em></div></td>}<td className="academic-report-percent">{student.overallTestPercentage == null ? '-' : `${student.overallTestPercentage}%`}</td>{hasProject && <td className="academic-report-percent">{student.overallProjectPercentage == null ? '-' : `${student.overallProjectPercentage}%`}</td>}</tr></tbody></table></div></section> : <section className="academic-report-card"><div className="academic-report-card-title"><h2>No report available yet.</h2></div></section>}</main>
 }

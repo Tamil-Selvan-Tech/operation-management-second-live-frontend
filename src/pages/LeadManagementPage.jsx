@@ -260,6 +260,23 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
     document.body.append(overlay)
     return () => { overlay.remove(); document.body.style.overflow = previousOverflow }
   }, [viewLoading])
+  useEffect(() => {
+    if (!exportingLeads) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const overlay = document.createElement('div')
+    overlay.className = 'lead-loading-overlay lead-export-loading-overlay'
+    overlay.setAttribute('role', 'status')
+    overlay.setAttribute('aria-live', 'polite')
+    const spinner = document.createElement('span')
+    spinner.className = 'lead-loading-spinner'
+    spinner.setAttribute('aria-hidden', 'true')
+    const message = document.createElement('span')
+    message.textContent = 'Downloading Excel...'
+    overlay.append(spinner, message)
+    document.body.append(overlay)
+    return () => { overlay.remove(); document.body.style.overflow = previousOverflow }
+  }, [exportingLeads])
   const openAdmission = () => { setViewing(null); navigate('/branch-dashboard?section=sales-crm-admissions') }
   useEffect(() => { if (!viewing || viewing.deletedAt) return undefined; const timer = window.setTimeout(() => { const button = document.querySelector('.lead-profile-header-actions button'); if (!button || button.textContent?.trim() !== 'Convert to Admission') return; button.disabled = false; button.title = 'Open Student Admission'; button.onclick = openAdmission }, 0); return () => window.clearTimeout(timer) }, [viewing])
   useEffect(() => { const leadId = location.state?.leadId; if (!leadId) return; let active = true; void request(`/leads/${leadId}`).then((result) => { if (active) setViewing(result?.data || null) }).catch((reason) => { if (active) setError(reason?.message || 'Unable to load lead details') }).finally(() => { if (active) navigate(location.pathname, { replace: true, state: null }) }); return () => { active = false } }, [location.pathname, location.state, navigate])
@@ -428,7 +445,7 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
   const selectField = (key, label, values, required = false) => { if (key === 'assignedToId') { const assignee = isCombinedBranchAdmin ? currentUser : (availableAssignees[0] || options.assignees.find((user) => user.id === form.assignedToId)); return <label>{label}<input value={assignee?.fullName || assignee?.name || ''} readOnly /></label> } if (key === 'trainingMode') return <>{selectField('classSchedule', 'Class Schedule', [['WEEKDAY', 'Weekday'], ['WEEKEND', 'Weekend']], false)}{selectField('courseMode', 'Course Mode', [['ONLINE', 'Online'], ['OFFLINE', 'Offline']], false)}</>; const isRequired = false; const fieldOptions = ['callType', 'status', 'stage', 'leadSource'].includes(key) ? [...values, ['OTHER', 'Other']] : values; const uniqueFieldOptions = fieldOptions.filter(([value], index, list) => list.findIndex(([candidate]) => candidate === value) === index); const fieldValues = uniqueFieldOptions; return <label>{label}<select className={shouldShowFieldError(key) ? 'has-error' : ''} value={form[key] ?? ''} required={isRequired} onChange={(event) => change(key, event.target.value)} onBlur={() => handleFieldBlur(key)}>{fieldValues.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select>{shouldShowFieldError(key) ? <small className="lead-field-error">{fieldErrors[key]}</small> : null}</label> }
   const courseLabel = (lead) => lead?.course?.name || lead?.otherCourse || '-';
   const exportLeadWorkbook = async () => {
-    if (blockInactiveAction()) return
+    if (exportingLeads || blockInactiveAction()) return
     setExportConfirmOpen(false)
     setExportingLeads(true)
     setError('')

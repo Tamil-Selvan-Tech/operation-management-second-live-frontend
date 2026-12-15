@@ -88,3 +88,54 @@
 @keyframes academic-report-skeleton-shimmer { to { background-position: -400% 0; } }
 .academic-report-student-table th{white-space:normal;min-width:130px}.academic-report-project-cell{gap:3px}.academic-report-project-cell .academic-report-cell-percent{color:#0f8f87}.academic-report-empty-value{color:#94a3b8}
 .academic-report-student-table th:nth-last-child(2),.academic-report-student-table th:last-child{white-space:nowrap;min-width:150px}
+
+/* The student academic report keeps the course header and table as sibling content,
+   without the decorative card that is used by other report variants. */
+.student-academic-report-page .academic-report-card:has(.academic-report-student-table){
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.student-academic-report-page .academic-report-card:has(.academic-report-student-table) .academic-report-card-title{
+  padding:0 0 22px;
+  border-bottom:0;
+}
+
+.student-academic-report-page .academic-report-loading-content{
+  min-width:0;
+}
+.student-academic-report-page .academic-report-loading-course-header{
+  display:flex;
+  align-items:center;
+  gap:22px;
+  min-height:69px;
+  padding:0 0 22px;
+}
+.academic-report-loading-course-header span,
+.academic-report-loading-table span{
+  display:block;
+  height:18px;
+  border-radius:6px;
+  background:linear-gradient(90deg,#edf2f7 25%,#f8fafc 37%,#edf2f7 63%);
+  background-size:400% 100%;
+  animation:academic-report-skeleton-shimmer 1.4s ease infinite;
+}
+.academic-report-loading-course-header span:first-child{width:170px;height:24px}
+.academic-report-loading-course-header span:nth-child(2){width:180px}
+.academic-report-loading-course-header span:last-child{width:70px;margin-left:auto}
+.academic-report-loading-table-wrap{width:100%;overflow:auto}
+.academic-report-loading-table{display:table;width:100%;min-width:0;table-layout:fixed;overflow:visible}
+.academic-report-loading-table th:first-child,.academic-report-loading-table td:first-child{width:45%}
+.academic-report-loading-table th:nth-child(2),.academic-report-loading-table td:nth-child(2){width:30%}
+.academic-report-loading-table th:last-child,.academic-report-loading-table td:last-child{width:25%}
+.academic-report-loading-table th span{width:82%;height:16px}
+.academic-report-loading-table td span{width:88%}
+.academic-report-loading-table td span+span{width:72%;margin-top:8px}
+.academic-report-loading-table td:nth-child(2) span{width:82%}
+.academic-report-loading-table td:last-child span{width:30%}
+@media(max-width:800px){
+  .student-academic-report-page .academic-report-loading-course-header{align-items:flex-start;flex-direction:column;gap:10px;min-height:0}
+  .academic-report-loading-course-header span:last-child{margin-left:0}
+}
