@@ -24,3 +24,14 @@
   cursor: wait;
   opacity: .62;
 }
+
+.sales-admin-leave-action-dropdown .is-danger,.sales-admin-leave-submit.is-danger { color:#b42318; }
+
+.sales-admin-leave-confirm-modal { box-sizing:border-box; max-width:430px; border-radius:16px; }
+.sales-admin-leave-confirm-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:10px; }
+.sales-admin-leave-confirm-header h3 { margin:0; }
+.sales-admin-leave-confirm-close { display:grid; place-items:center; flex:0 0 auto; width:32px; height:32px; border:1px solid #d7e1ef; border-radius:8px; background:#fff; color:#64748b; cursor:pointer; }
+.sales-admin-leave-confirm-close:hover { border-color:#9bbbe5; background:#f3f7fd; color:#17345f; }
+.sales-admin-leave-confirm-close:disabled { opacity:.55; cursor:not-allowed; }
+.sales-admin-leave-confirm-modal .sales-admin-leave-submit.is-danger { background:#b42318; border-color:#b42318; color:#fff; }
+.sales-admin-leave-confirm-modal .sales-admin-leave-submit.is-danger:hover { background:#941c14; border-color:#941c14; color:#fff; }
