@@ -5136,21 +5136,31 @@ const BRANCH_PAYMENT_HISTORY_PER_PAGE = 5
   const loadBranchCourses = useCallback(async (fallbackCourses = null, branchScopeId = '') => {
     setIsBranchCoursesLoading(true)
     try {
+    const activeBranchId = String(
+      branchScopeId || branchData?.id || branchData?.branchId || branchProfile?.id || branchProfile?.branchId || '',
+    ).trim()
+
+    // Do not render a previously cached branch snapshot while the current
+    // branch identity is still being resolved. The snapshot is branch-scoped,
+    // so using it without a scope can briefly leak another branch's courses.
+    if (!activeBranchId) {
+      setBranchCourseCards([])
+      return { data: [], meta: null }
+    }
+
       const result = await listAllBranchCourses({
+      branchId: activeBranchId,
       sortBy: 'createdAt',
       sortOrder: 'desc',
       })
 
-    const activeBranchId = String(
-      branchScopeId || branchProfile?.id || branchProfile?.branchId || branchData?.id || branchData?.branchId || '',
-    ).trim()
+    const explicitBranchScopeIds = [branchScopeId, branchData?.id, branchData?.branchId].filter(Boolean)
+    const resolvedBranchScopeIds = explicitBranchScopeIds.length
+      ? explicitBranchScopeIds
+      : [branchProfile?.id, branchProfile?.branchId].filter(Boolean)
     const branchScopeIds = new Set([
-      branchScopeId,
-      branchProfile?.id,
-      branchProfile?.branchId,
-      branchData?.id,
-      branchData?.branchId,
-    ].filter(Boolean).map((value) => String(value).trim().toLowerCase()))
+      ...resolvedBranchScopeIds,
+    ].map((value) => String(value).trim().toLowerCase()))
     const branchScopedCourses = (Array.isArray(result?.data) ? result.data : []).filter((course) => {
       if (!branchScopeIds.size) return true
       const courseBranchId = String(course?.branchId || course?.branch?.id || '').trim().toLowerCase()
@@ -5195,7 +5205,7 @@ const BRANCH_PAYMENT_HISTORY_PER_PAGE = 5
     } finally {
       setIsBranchCoursesLoading(false)
     }
-  }, [branchData?.branchId, branchData?.id])
+  }, [branchData?.branchId, branchData?.id, branchProfile?.branchId, branchProfile?.id])
 
   const previousCourseSectionRef = useRef(activeSection)
   useEffect(() => {
