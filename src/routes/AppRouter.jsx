@@ -93,6 +93,7 @@ const StudentExamsPage = lazyNamed(() => import('../pages/StudentExamsPage'), 'S
 const FacultySkillsUpgradePage = lazyNamed(() => import('../pages/FacultySkillsUpgradePage'), 'FacultySkillsUpgradePage')
 const FacultySkillDevelopmentPage = lazyNamed(() => import('../pages/FacultySkillDevelopmentPage'), 'FacultySkillDevelopmentPage')
 const CallDetailsPage = lazyNamed(() => import('../pages/CallDetailsPage'), 'CallDetailsPage')
+const SaveForLaterPage = lazyNamed(() => import('../pages/SaveForLaterPage'), 'SaveForLaterPage')
 
 function BranchStudent360Route() {
   const { studentId = '' } = useParams()
@@ -140,6 +141,7 @@ const routeChunks = [
   FacultySkillsUpgradePage,
   FacultySkillDevelopmentPage,
   CallDetailsPage,
+  SaveForLaterPage,
 ]
 
 function preloadRouteChunks() {
@@ -502,6 +504,7 @@ export function AppRouter() {
           <Route element={<ProtectedRoute allowedRoles={['sales-admin']} />}>
             <Route path="/dashboard/sales-admin" element={<SalesAdminDashboardPage />} />
             <Route path="/dashboard/sales-admin/leads" element={<SalesAdminDashboardPage />} />
+            <Route path="/dashboard/sales-admin/save-for-later/*" element={<SalesAdminDashboardPage />} />
             <Route path="/dashboard/sales-admin/uploads" element={<SalesAdminDashboardPage />} />
             <Route path="/dashboard/sales-admin/leave-management" element={<SalesAdminDashboardPage />} />
             <Route path="/dashboard/sales-admin/calendar" element={<SalesAdminDashboardPage />} />
