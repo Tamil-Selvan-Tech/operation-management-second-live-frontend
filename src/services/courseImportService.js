@@ -1,4 +1,4 @@
-import { request, requestBlob } from './apiClient'
+import { API_BASE_URL, request, requestBlob } from './apiClient'
 
 export const COURSE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
 export function validateCourseFile(file) {
@@ -44,7 +44,19 @@ export async function getCourseImportJob(jobId) {
   const result = await request('/branch-courses/import/jobs/' + encodeURIComponent(jobId))
   return result.data
 }
+export async function listCourseImportJobRows(jobId) {
+  const result = await request('/branch-courses/import/jobs/' + encodeURIComponent(jobId) + '/rows')
+  return result.data
+}
 export async function watchCourseImportJob(jobId, onProgress) {
+  if (typeof window !== 'undefined' && typeof window.EventSource === 'function') {
+    const streamed = await streamCourseImportJob(jobId, onProgress)
+    if (streamed) return streamed
+  }
+  return watchCourseImportJobByPolling(jobId, onProgress)
+}
+
+async function watchCourseImportJobByPolling(jobId, onProgress) {
   let transientErrors = 0
   while (true) {
     try {
@@ -57,8 +69,43 @@ export async function watchCourseImportJob(jobId, onProgress) {
       transientErrors += 1
       if (transientErrors > 8) throw error
     }
-    await new Promise((resolve) => window.setTimeout(resolve, 10000))
+    await new Promise((resolve) => window.setTimeout(resolve, 1000))
   }
+}
+
+function streamCourseImportJob(jobId, onProgress) {
+  return new Promise((resolve) => {
+    const source = new window.EventSource(`${API_BASE_URL}/branch-courses/import/jobs/${encodeURIComponent(jobId)}/events`, { withCredentials: true })
+    let settled = false
+    let received = false
+    const finish = (result) => {
+      if (settled) return
+      settled = true
+      source.close()
+      resolve(result)
+    }
+    source.addEventListener('progress', (event) => {
+      try {
+        const job = JSON.parse(event.data)
+        received = true
+        onProgress?.(job)
+        if (['COMPLETED', 'COMPLETED_WITH_ERRORS', 'FAILED'].includes(String(job.status || '').toUpperCase())) finish(job)
+      } catch {
+        // The polling fallback remains authoritative if a stream event is malformed.
+      }
+    })
+    source.onerror = async () => {
+      if (settled) return
+      source.close()
+      // If no terminal event arrived, use the existing API polling fallback.
+      // This covers browsers/environments where the access cookie is unavailable
+      // to EventSource while preserving the event stream for normal sessions.
+      try { finish(await watchCourseImportJobByPolling(jobId, onProgress)) } catch { finish(null) }
+    }
+    // An EventSource can open after the job has already completed and replay all
+    // buffered events; `received` is intentionally only diagnostic here.
+    void received
+  })
 }
 export async function listCourseImportJobs() {
   const result = await request('/branch-courses/import/jobs')

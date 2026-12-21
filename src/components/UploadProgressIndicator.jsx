@@ -45,6 +45,12 @@ function statusText(item) {
   }
   const processed = Number(item.processed || 0)
   const total = Number(item.total || 0)
+  if (item.type === 'course') {
+    const failed = Number(item.failed || 0)
+    const pending = Math.max(0, total - processed)
+    const completed = Number(item.completed ?? processed)
+    return `${item.currentCourseName ? item.currentCourseName + ' · ' : ''}${completed.toLocaleString()} of ${total.toLocaleString()} completed · ${failed} failed · ${pending} pending`
+  }
   const progress = Math.max(0, Math.min(100, Number(item.progress || 0)))
   return total ? `${processed.toLocaleString()} of ${total.toLocaleString()} processed - ${progress}%` : `${progress}% uploading`
 }
@@ -146,7 +152,7 @@ export function UploadProgressIndicator() {
       } finally {
       // Keep the header badge synchronized even when the activity panel is closed.
       // Staged lead jobs poll less often so the view can notice when the Branch Admin assigns them.
-        if (hasActiveJobs) schedule(15000)
+        if (hasActiveJobs) schedule(2000)
         else if (hasWaitingLeadJobs) schedule(30000)
       }
     }
@@ -186,12 +192,15 @@ export function UploadProgressIndicator() {
       : merged
   })
   const scopedLeadUploads = sessionRole === 'sales-admin' && allowedSalesBranches ? sharedLeadUploads.filter((job) => allowedSalesBranches.includes(job.branchId)) : sharedLeadUploads
-  const remoteVisibleUploads = [...scopedLeadUploads.map((job) => ({ id: 'server-' + job.id, jobId: job.id, branchId: job.branchId, directDistribution: Boolean(job.directDistribution), unassignedRows: job.unassignedRows, type: 'lead', uploadId: job.uploadId, perRecipient: Boolean(job.sourceJobId), label: job.activityLabel || job.fileName || 'Lead workbook', status: job.status, progress: job.progress, processed: job.processedRows, total: job.totalRows, completedAt: job.completedAt, updatedAt: job.updatedAt })), ...sharedCourseUploads.map((job) => ({ id: 'server-course-' + job.id, jobId: job.id, type: 'course', uploadId: job.uploadId, label: 'Course upload - ' + (job.fileName || 'Course workbook'), status: job.status, error: job.errorMessage, progress: job.progress, processed: job.processedRows, total: job.totalRows, failed: job.failedRows, completedAt: job.completedAt, updatedAt: job.updatedAt }))].filter((item) => !dismissedRemoteIds.includes(item.id))
+  const remoteVisibleUploads = [...scopedLeadUploads.map((job) => ({ id: 'server-' + job.id, jobId: job.id, branchId: job.branchId, directDistribution: Boolean(job.directDistribution), unassignedRows: job.unassignedRows, type: 'lead', uploadId: job.uploadId, perRecipient: Boolean(job.sourceJobId), label: job.activityLabel || job.fileName || 'Lead workbook', status: job.status, progress: job.progress, processed: job.processedRows, total: job.totalRows, completedAt: job.completedAt, updatedAt: job.updatedAt })), ...sharedCourseUploads.map((job) => ({ id: 'server-course-' + job.id, jobId: job.id, type: 'course', uploadId: job.uploadId, label: 'Course upload - ' + (job.fileName || 'Course workbook'), status: job.status, error: job.errorMessage, progress: job.progress, processed: job.processedRows, completed: job.importedRows, total: job.totalRows, failed: job.failedRows, pending: job.pendingRows, currentCourseName: job.currentCourseName, completedAt: job.completedAt, updatedAt: job.updatedAt }))].filter((item) => !dismissedRemoteIds.includes(item.id))
   const visibleUploads = [...localVisibleUploads, ...remoteVisibleUploads.filter((remote) => remote.perRecipient || !localVisibleUploads.some((local) => local.uploadId && local.uploadId === remote.uploadId))]
   const activeCount = visibleUploads.filter(isRunning).length
   const waitingCount = visibleUploads.filter(isAwaitingDistribution).length
   const activityCount = activeCount + waitingCount
   const activeUpload = visibleUploads.find(isRunning)
+  const activeCourseUpload = visibleUploads.find((item) => item.type === 'course' && isRunning(item))
+  const completedCourseCount = Number(activeCourseUpload?.completed ?? 0)
+  const courseHeaderLabel = `${completedCourseCount} Course${completedCourseCount === 1 ? '' : 's'} Completed`
   const activeProgress = Math.max(0, Math.min(100, Number(activeUpload?.progress || 0)))
   const visibleUploadsLength = visibleUploads.length
 
@@ -233,8 +242,8 @@ export function UploadProgressIndicator() {
   return <div className="upload-progress-menu">
     <button type="button" ref={triggerRef} className={`upload-progress-button${activeCount ? ' is-active' : waitingCount ? ' is-waiting' : ''}`} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label="Upload progress">
       <CloudUpload size={17} />
-      <span>{activeCount ? `${activeCount} active upload${activeCount === 1 ? '' : 's'}` : waitingCount ? `${waitingCount} waiting upload${waitingCount === 1 ? '' : 's'}` : 'Uploads'}</span>
-      {activityCount ? <b>{activityCount}</b> : null}
+      <span>{activeCourseUpload ? courseHeaderLabel : activeCount ? 'Upload Activity' : waitingCount ? `${waitingCount} waiting upload${waitingCount === 1 ? '' : 's'}` : 'Uploads'}</span>
+      {activityCount ? <b>{activeCourseUpload ? completedCourseCount : activityCount}</b> : null}
       {activeCount ? <span className="upload-progress-button-meter" aria-hidden="true"><i style={{ width: `${activeProgress || 28}%` }} /></span> : null}
     </button>
     {open ? createPortal(<div ref={popoverRef} className="upload-progress-popover" role="status" style={{ position: 'fixed', left: popoverPosition?.left ?? 0, top: popoverPosition?.top ?? 0, right: 'auto', transform: 'none', visibility: popoverPosition ? 'visible' : 'hidden', zIndex: 2147483647 }}>

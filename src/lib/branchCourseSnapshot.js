@@ -88,10 +88,14 @@ export function saveBranchCourseSnapshot(records) {
 }
 
 export function mergeBranchCoursesWithSnapshot(records, branchId = '') {
-  const primary = normalizeBranchCourseList(Array.isArray(records) ? records : [])
+  const hasPrimaryList = Array.isArray(records)
+  const primary = normalizeBranchCourseList(hasPrimaryList ? records : [])
   const snapshot = loadBranchCourseSnapshot().filter((course) => matchesBranchScope(course, branchId))
 
-  if (!primary.length) return snapshot
+  // The API list is authoritative. A cached snapshot may preserve rich module
+  // details for courses that still exist, but it must never resurrect a course
+  // that the backend has deleted or no longer returns for this branch.
+  if (!primary.length) return hasPrimaryList ? [] : snapshot
   if (!snapshot.length) return primary
 
   const snapshotById = new Map()

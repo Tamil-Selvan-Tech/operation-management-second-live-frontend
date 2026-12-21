@@ -8044,6 +8044,15 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
       setBranchCoursePage((current) => Math.min(current, nextTotalPages))
       setCourseDeleteTarget(null)
     } catch (error) {
+      if (Number(error?.status || error?.statusCode) === 404) {
+        // A stale dashboard snapshot can outlive a course deleted elsewhere.
+        // Refresh from the backend and remove the stale confirmation instead
+        // of leaving a deleted course visible in the table.
+        clearBranchCourseListCache()
+        setCourseDeleteTarget(null)
+        await loadBranchCourses()
+        return
+      }
       setCourseActionError(apiErrorMessage(error, 'Unable to delete course right now.'))
     } finally {
       setIsCourseDeleting(false)

@@ -73,6 +73,7 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
   const [showImportSuccess, setShowImportSuccess] = useState(false)
   const [showDuplicateWarning, setShowDuplicateWarning] = useState(false)
   const [result, setResult] = useState(null)
+  const [importJob, setImportJob] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [page, setPage] = useState(1)
@@ -217,15 +218,23 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
   }
   function requestImport() {
     if (lock.current || !preview?.valid || editsPending) return
+    // Queue the job from the Step 3 action itself. The progress dialog is only
+    // a view of the server job; it must never be the thing that starts it.
     setShowImportConfirmation(true)
-  }
-  function confirmImport() {
+    setBusy('import')
     void importFile()
   }
   function finishImportSuccess() {
     setShowImportSuccess(false)
     if (pageMode) onClose?.()
     else setOpen(false)
+  }
+  function closeImportProgress() {
+    setShowImportConfirmation(false)
+  }
+  function openImportSuccess() {
+    setShowImportConfirmation(false)
+    setShowImportSuccess(true)
   }
   async function importFile() {
     await run('import', async () => {
@@ -238,11 +247,13 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
         return
       }
       if (next.queued && next.job?.id) {
+        setImportJob(next.job)
         const activityId = startUpload({ type: 'course', label: file?.name || 'Course workbook', total: next.job.totalRows || next.totals?.courses || 0 })
         const initialJob = next.job
-        updateUpload(activityId, { jobId: initialJob.id, uploadId: initialJob.uploadId, progress: initialJob.progress || 0, processed: initialJob.processedRows || 0, total: initialJob.totalRows || next.totals?.courses || 0, status: initialJob.status || 'PENDING', failed: initialJob.failedRows || 0, completedAt: initialJob.completedAt || null })
+        updateUpload(activityId, { jobId: initialJob.id, uploadId: initialJob.uploadId, progress: initialJob.progress || 0, processed: initialJob.processedRows || 0, completed: initialJob.importedRows || 0, total: initialJob.totalRows || next.totals?.courses || 0, status: initialJob.status || 'PENDING', failed: initialJob.failedRows || 0, pending: initialJob.pendingRows ?? (initialJob.totalRows || 0), currentCourseName: initialJob.currentCourseName || null, completedAt: initialJob.completedAt || null })
         void watchCourseImportJob(initialJob.id, (job) => {
-          const patch = { jobId: job.id, uploadId: job.uploadId, progress: Number(job.progress || 0), processed: Number(job.processedRows || 0), total: Number(job.totalRows || 0), failed: Number(job.failedRows || 0), error: job.errorMessage || '', completedAt: job.completedAt || null }
+          setImportJob(job)
+          const patch = { jobId: job.id, uploadId: job.uploadId, progress: Number(job.progress || 0), processed: Number(job.processedRows || 0), completed: Number(job.importedRows || 0), total: Number(job.totalRows || 0), failed: Number(job.failedRows || 0), pending: Number(job.pendingRows ?? Math.max(0, Number(job.totalRows || 0) - Number(job.processedRows || 0))), currentCourseName: job.currentCourseName || null, error: job.errorMessage || '', completedAt: job.completedAt || null }
           if (String(job.status || '').toUpperCase() === 'FAILED') {
             failUpload(activityId, { ...patch, status: job.status })
             // A failed worker may still have committed earlier batches.
@@ -250,13 +261,18 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
           } else if (['COMPLETED', 'COMPLETED_WITH_ERRORS'].includes(String(job.status || '').toUpperCase())) {
             completeUpload(activityId, { ...patch, status: job.status })
             window.dispatchEvent(new CustomEvent('cispro:course-import-completed', { detail: job }))
+            if (String(job.status || '').toUpperCase() === 'COMPLETED' && Number(job.failedRows || 0) === 0) {
+              setResult((current) => ({ ...(current || {}), queued: true, alreadyImported: false, completed: true, job, totals: { courses: Number(job.totalRows || current?.totals?.courses || 0) } }))
+              setShowImportConfirmation(false)
+              setShowImportSuccess(true)
+            }
           } else updateUpload(activityId, { ...patch, status: job.status || 'RUNNING' })
         }).catch((watchError) => failUpload(activityId, { error: watchError?.message || 'Could not track course import progress.' }))
       }
       setResult({ queued: Boolean(next.queued), alreadyImported: Boolean(next.alreadyImported), job: next.job, totals: next.totals })
       try { await onImported?.() } catch { setError('Import was queued. Course list will refresh when background processing finishes.') }
-      setShowImportConfirmation(false)
-      setShowImportSuccess(true)
+      // Keep Step 3 visible until the user chooses its bottom Close button.
+      // The import worker and header activity continue independently.
     })
   }
   async function updateSheetEdit(sheet, row, changes) {
@@ -491,18 +507,15 @@ export function CourseExcelUpload({ onImported, onView, onStart, onClose, branch
         document.body
       ) : null}
       {showImportConfirmation || showImportSuccess ? createPortal(
-        <div className="course-import-workflow-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && showImportConfirmation && busy !== 'import') setShowImportConfirmation(false) }}>
+        <div className="course-import-workflow-backdrop" role="presentation">
           <section ref={workflowDialog} className="course-import-workflow-dialog" role="dialog" aria-modal="true" aria-labelledby="course-import-workflow-title" aria-describedby="course-import-workflow-message" tabIndex={-1}>
-            {showImportConfirmation ? busy === 'import' ? <>
-              <header className="course-import-workflow-header"><span className="course-import-workflow-icon is-confirm"><Loader2 size={22} className="course-import-spinner" /></span><div><p>COURSE MANAGEMENT</p><h2 id="course-import-workflow-title">Importing courses</h2></div></header>
-              <div className="course-import-workflow-content"><p id="course-import-workflow-message">Importing {preview?.totals?.courses || courseTotalCount} {Number(preview?.totals?.courses || courseTotalCount) === 1 ? 'course' : 'courses'}...</p><span>Please keep this page open while all course data is saved.</span><div className="course-import-progress-track is-dialog-progress" role="progressbar" aria-label="Importing courses"><span /></div></div>
+            {showImportConfirmation ? <>
+              <header className="course-import-workflow-header"><span className="course-import-workflow-icon is-confirm"><Loader2 size={22} className="course-import-spinner" /></span><div><p>COURSE MANAGEMENT</p><h2 id="course-import-workflow-title">Importing courses</h2></div><button type="button" aria-label="Close importing courses" onClick={closeImportProgress}><X size={19} /></button></header>
+              <div className="course-import-workflow-content"><p id="course-import-workflow-message">{importJob?.currentCourseName ? `Importing ${importJob.currentCourseName}` : 'Starting course import...'} </p><span>{Number(importJob?.importedRows || 0)}/{Number(importJob?.totalRows || preview?.totals?.courses || courseTotalCount)} Courses Imported · {Number(importJob?.failedRows || 0)} failed · {Number(importJob?.pendingRows ?? Math.max(0, Number(importJob?.totalRows || preview?.totals?.courses || courseTotalCount) - Number(importJob?.processedRows || 0)))} pending</span><div className="course-import-progress-track is-dialog-progress" role="progressbar" aria-label="Importing courses" aria-valuenow={Number(importJob?.progress || 0)} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${Number(importJob?.progress || 0)}%`, animation: Number(importJob?.progress || 0) > 0 ? 'none' : undefined }} /></div></div>
+              <footer className="course-import-workflow-actions"><button type="button" className="button button-ghost" disabled={!result} onClick={openImportSuccess}>Close</button></footer>
             </> : <>
-              <header className="course-import-workflow-header"><span className="course-import-workflow-icon is-confirm"><FileSpreadsheet size={22} /></span><div><p>COURSE MANAGEMENT</p><h2 id="course-import-workflow-title">Confirm course import</h2></div><button type="button" aria-label="Cancel import" onClick={() => setShowImportConfirmation(false)}><X size={19} /></button></header>
-              <div className="course-import-workflow-content"><p id="course-import-workflow-message">Import {preview?.totals?.courses || courseTotalCount} {Number(preview?.totals?.courses || courseTotalCount) === 1 ? 'course' : 'courses'} from this workbook?</p><span>The workbook is validated before import. Courses save in small batches; any failed courses are reported separately.</span></div>
-              <footer className="course-import-workflow-actions"><button type="button" className="button button-ghost" onClick={() => setShowImportConfirmation(false)}>Cancel</button><button type="button" className="button button-solid" onClick={confirmImport}>OK</button></footer>
-            </> : <>
-              <header className="course-import-workflow-header is-success"><span className="course-import-workflow-icon"><CheckCircle2 size={24} /></span><div><p>COURSE MANAGEMENT</p><h2 id="course-import-workflow-title">{result?.alreadyImported ? 'Workbook already imported' : result?.queued ? 'Course import started' : 'Course import complete'}</h2></div></header>
-              <div className="course-import-workflow-content"><p id="course-import-workflow-message">{result?.alreadyImported ? 'This workbook was imported earlier; duplicate courses were not added.' : result?.queued ? `${result?.totals?.courses || 0} courses are queued and will continue in the background. Track progress in the header Upload activity.` : `${result?.totals?.courses || 0} courses were already imported.`}</p></div>
+              <header className="course-import-workflow-header is-success"><span className="course-import-workflow-icon"><CheckCircle2 size={24} /></span><div><p>COURSE MANAGEMENT</p><h2 id="course-import-workflow-title">{result?.alreadyImported ? 'Workbook already imported' : result?.completed ? 'Course Import Completed' : 'Course Import Started'}</h2></div></header>
+              <div className="course-import-workflow-content"><p id="course-import-workflow-message">{result?.alreadyImported ? 'This workbook was imported earlier; duplicate courses were not added.' : result?.completed ? `${result?.job?.importedRows || result?.totals?.courses || 0} Course${Number(result?.job?.importedRows || result?.totals?.courses || 0) === 1 ? '' : 's'} Imported Successfully!` : `${result?.totals?.courses || 0} courses are queued and will continue in the background. Track progress in the header Upload Activity.`}</p></div>
               <footer className="course-import-workflow-actions is-success"><button type="button" className="button button-solid" onClick={finishImportSuccess}>OK</button></footer>
             </>}
           </section>
