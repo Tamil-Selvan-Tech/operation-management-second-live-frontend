@@ -402,7 +402,7 @@ export async function warmBackendConnection() {
 }
 
 export async function requestBlob(path, options = {}, retryCount = 0) {
-  const { skipAuth, headers: optionHeaders, body, timeoutMs = REQUEST_TIMEOUT_MS, ...fetchOptions } = options
+  const { skipAuth, headers: optionHeaders, body, impersonateBranchId: requestBranchId, impersonateSalesAdminId: requestSalesAdminId, timeoutMs = REQUEST_TIMEOUT_MS, ...fetchOptions } = options
   const headers = new Headers(optionHeaders || {})
   const controller = new AbortController()
   let didTimeout = false
@@ -417,6 +417,16 @@ export async function requestBlob(path, options = {}, retryCount = 0) {
 
   if (skipAuth !== true && accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`)
+  }
+
+  const branchIdForRequest = requestBranchId || impersonateBranchId
+  if (branchIdForRequest) {
+    headers.set('X-Impersonate-Branch-Id', branchIdForRequest)
+  }
+
+  const salesAdminIdForRequest = requestSalesAdminId || impersonateSalesAdminId
+  if (salesAdminIdForRequest) {
+    headers.set('X-Impersonate-Sales-Admin-Id', salesAdminIdForRequest)
   }
 
   if (body && !(typeof FormData !== 'undefined' && body instanceof FormData) && !headers.has('Content-Type')) {
