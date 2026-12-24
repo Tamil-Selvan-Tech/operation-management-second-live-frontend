@@ -135,7 +135,7 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   const effectiveDraftFilters = { ...(branchScoped ? { ...draftFilters, branchId } : draftFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
   const defaultDraftFilters = branchScoped ? { ...defaultFilters, branchId } : defaultFilters
   const filtersChanged = Object.keys(defaultDraftFilters).some((key) => String(draftFilters[key] || '') !== String(defaultDraftFilters[key] || ''))
-  const reportQuery = branchScoped && !branchId ? "" : buildQuery({ ...effectiveAppliedFilters, stage: '', status: '' }).toString()
+  const reportQuery = new URLSearchParams({ month: String(Number(effectiveAppliedFilters.month)), year: String(Number(effectiveAppliedFilters.year)) }).toString()
   const effectiveDownloadFilters = { ...(branchScoped ? { ...reportDownloadFilters, branchId } : reportDownloadFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
   const blockInactiveAction = () => {
     if (!readOnly) return false
@@ -156,12 +156,15 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     if (branchScoped && !branchId) return undefined
     if (reloadKey === 0) return undefined
     let active = true
-    request(`/sales-crm/reports/monthly?${reportQuery}`)
+    setLoading(true)
+    setError('')
+    setReport(null)
+    request(`/sales-admins/reports?${reportQuery}`)
       .then((response) => { if (active) { setReport(response?.data || null); setError('') } })
-      .catch((reason) => { if (active) setError(reason?.message || 'Unable to load Sales CRM report') })
+      .catch((reason) => { if (active) { setReport(null); setError(reason?.message || 'Unable to load Sales CRM report') } })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [branchId, branchScoped, reloadKey])
+  }, [branchId, branchScoped, reloadKey, reportQuery])
 
   useEffect(() => {
     if (branchScoped) return undefined
@@ -362,28 +365,31 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     }
   }
 
-  const period = report?.period || {}
+  const period = report?.range || {}
   const reportPeriodLabel = appliedFilters.period === 'month'
     ? monthYearLabel(appliedFilters.month, appliedFilters.year)
     : period.label || 'Loading report'
   const summary = report?.summary || {}
-  const stageBreakdown = summary.stageBreakdown || {}
-  const leadRows = Array.isArray(report?.leads) ? report.leads : []
+  const stageSnapshot = report?.stageSnapshot || {}
+  const stageBreakdown = { COLD: stageSnapshot.cold || 0, WARM: stageSnapshot.warm || 0, HOT: stageSnapshot.hot || 0, CLOSED: stageSnapshot.closed || 0, OTHER: stageSnapshot.other || 0 }
+  const leadRows = Array.isArray(report?.freshLeads?.records)
+    ? report.freshLeads.records.map((lead) => ({ ...lead, leadDate: lead.createdAt, branch: lead.branchName, course: lead.courseName, isPendingCompletion: true }))
+    : []
   const reportTableRows = leadRows.filter((lead) => {
     if (appliedFilters.stage && String(lead.stage || '').toUpperCase() !== String(appliedFilters.stage).toUpperCase()) return false
     if (appliedFilters.status && String(lead.status || '').toUpperCase() !== String(appliedFilters.status).toUpperCase()) return false
     return true
   })
   const isOpenLead = (lead) => !lead.isPendingCompletion && !['CLOSED', 'CONVERTED', 'LOST_LEAD'].includes(String(lead.status || '').toUpperCase()) && String(lead.stage || '').toUpperCase() !== 'CLOSED'
-  const missingLeads = leadRows.filter((lead) => isOpenLead(lead) && !lead.nextFollowUpDate).length
+  const missingLeads = Number(summary.missingLeads || 0)
   const metricRows = (() => {
-    if (selectedMetric === 'convertedLeads') return reportTableRows.filter((lead) => lead.converted)
+    if (selectedMetric === 'convertedLeads') return []
     if (selectedMetric === 'activeLeads') return reportTableRows.filter(isOpenLead)
     if (selectedMetric === 'hotLeads') return reportTableRows.filter((lead) => String(lead.stage || '').toUpperCase() === 'HOT')
-    if (selectedMetric === 'pendingCompletionLeads') return reportTableRows.filter((lead) => lead.isPendingCompletion)
+    if (selectedMetric === 'pendingCompletionLeads') return reportTableRows
     if (selectedMetric === 'missingLeads') return reportTableRows.filter((lead) => isOpenLead(lead) && !lead.nextFollowUpDate)
-    if (selectedMetric === 'pendingFollowUps') return reportTableRows.filter((lead) => lead.pendingFollowUp)
-    if (selectedMetric === 'overdueFollowUps') return reportTableRows.filter((lead) => lead.overdueFollowUp)
+    if (selectedMetric === 'pendingFollowUps') return []
+    if (selectedMetric === 'overdueFollowUps') return []
     return reportTableRows
   })()
   const normalizedSearch = search.trim().toLowerCase()
@@ -396,18 +402,18 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   const currentPage = Math.min(tablePage, totalPages)
   const visibleRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const totalStageLeads = STAGES.reduce((total, [key]) => total + Number(stageBreakdown[key] || 0), 0)
-  const pendingCompletionCount = Number(summary.pendingCompletionLeads || 0)
-  const stageSnapshotTotal = totalStageLeads + pendingCompletionCount
-  const snapshotStages = [...STAGES.map(([key, label, accent]) => ({ key, label, accent, count: Number(stageBreakdown[key] || 0) })), { key: "pending-completion", label: "Fresh Leads", accent: "green", count: pendingCompletionCount }]
+  const pendingCompletionCount = Number(summary.freshLeads || 0)
+  const stageSnapshotTotal = totalStageLeads
+  const snapshotStages = STAGES.map(([key, label, accent]) => ({ key, label, accent, count: Number(stageBreakdown[key] || 0) }))
   const metrics = [
-    { key: 'totalRecords', label: appliedFilters.scope === 'admissions' ? 'Admission Students' : 'Total Leads', icon: Users, accent: 'blue', helper: 'Matching selected period' },
-    { key: 'convertedLeads', label: 'Admissions', icon: CheckCheck, accent: 'emerald', helper: 'Converted in this report' },
-    { key: 'pendingCompletionLeads', label: 'Fresh Leads', icon: Users, accent: 'green', helper: 'New leads awaiting their first call' },
+    { key: 'totalRecords', label: 'Total Leads', icon: Users, accent: 'blue', helper: 'Matching selected month' },
+    { key: 'convertedLeads', label: 'Admissions', icon: CheckCheck, accent: 'emerald', helper: 'Completed during selected month' },
+    { key: 'pendingCompletionLeads', label: 'Fresh Leads', icon: Users, accent: 'green', helper: 'Fresh leads in selected month' },
     { key: 'activeLeads', label: 'Active Leads', icon: CircleDot, accent: 'purple', helper: 'Still in sales pipeline' },
     { key: 'hotLeads', label: 'HOT Leads', icon: Flame, accent: 'orange', helper: 'Currently in HOT stage' },
     { key: 'missingLeads', label: 'Missing Leads', icon: AlertCircle, accent: 'red', helper: 'Open leads without a next follow-up date' },
-    { key: 'pendingFollowUps', label: 'Next Follow-ups', icon: Clock3, accent: 'amber', helper: 'Open after period end' },
-    { key: 'overdueFollowUps', label: 'Pending Follow-ups', icon: AlertCircle, accent: 'red', helper: 'Past due by report cutoff' },
+    { key: 'overdueFollowUps', label: 'Next Follow-ups', icon: Clock3, accent: 'amber', helper: 'Scheduled during selected month' },
+    { key: 'pendingFollowUps', label: 'Pending Follow-ups', icon: AlertCircle, accent: 'red', helper: 'Incomplete scheduled follow-ups' },
   ]
 
   const selectedMetricLabel = metrics.find((metric) => metric.key === selectedMetric)?.label || ''
@@ -476,8 +482,8 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
 
     {loading ? <ReportSkeleton /> : error ? <div className="sales-crm-report-error" role="alert"><AlertCircle size={20} /><span>{error}</span><button type="button" onClick={refreshReport}><RefreshCw size={15} /> Retry</button></div> : report ? <>
 
-      <div className="sales-crm-report-context-line"><span><strong>{scopeLabel(appliedFilters.scope)}</strong></span><span>Generated {formatDateTime(report.meta?.generatedAt)} · {Number(report.meta?.recordCount || 0).toLocaleString('en-IN')} records</span></div>
-      <section className="sales-crm-report-cards" aria-label="Sales report metrics">{metrics.map((metric) => <MetricCard key={metric.key} {...metric} value={metric.key === 'hotLeads' ? Number(stageBreakdown.HOT || 0) : metric.key === 'missingLeads' ? missingLeads : summary[metric.key]} onClick={() => selectMetric(metric.key)} active={metric.key === (selectedMetric || 'totalRecords')} />)}</section>
+      <div className="sales-crm-report-context-line"><span><strong>{scopeLabel(appliedFilters.scope)}</strong></span><span>{monthYearLabel(appliedFilters.month, appliedFilters.year)} · {Number(summary.totalLeads || 0).toLocaleString('en-IN')} leads</span></div>
+      <section className="sales-crm-report-cards" aria-label="Sales report metrics">{metrics.map((metric) => <MetricCard key={metric.key} {...metric} value={metric.key === 'totalRecords' ? summary.totalLeads : metric.key === 'convertedLeads' ? summary.admissions : metric.key === 'pendingCompletionLeads' ? summary.freshLeads : metric.key === 'hotLeads' ? summary.hotLeads : metric.key === 'missingLeads' ? summary.missingLeads : metric.key === 'activeLeads' ? summary.activeLeads : metric.key === 'pendingFollowUps' ? summary.pendingFollowUps : summary.nextFollowUps} onClick={() => selectMetric(metric.key)} active={metric.key === (selectedMetric || 'totalRecords')} />)}</section>
       <section className="sales-crm-report-section sales-crm-report-stage-card"><div className="sales-crm-report-section-heading"><div><h2>Lead stage snapshot</h2><p>Current stages of leads in this report, with Fresh Leads shown separately.</p></div><span className="sales-crm-report-section-count">{totalStageLeads.toLocaleString('en-IN')} leads · {pendingCompletionCount.toLocaleString('en-IN')} Fresh Leads</span></div><div className="sales-crm-report-stage-grid">{snapshotStages.map(({ key, label, accent, count }) => { const width = stageSnapshotTotal ? Math.max((count / stageSnapshotTotal) * 100, count ? 4 : 0) : 0; return <article className={`sales-crm-report-stage is-${accent}`} key={key}><div className="sales-crm-report-stage-top"><span className="sales-crm-report-stage-name">{label}</span><strong>{count.toLocaleString('en-IN')}</strong></div><div className="sales-crm-report-stage-track"><span style={{ width: `${width}%` }} /></div><small>{stageSnapshotTotal ? `${Math.round((count / stageSnapshotTotal) * 100)}% of report records` : 'No records'}</small></article> })}</div></section>
       <section id="sales-crm-report-lead-breakdown" className="sales-crm-report-section sales-crm-report-table-card"><div className="sales-crm-report-section-heading"><div><h2>Lead breakdown</h2><p className="sales-crm-report-results-summary" aria-live="polite"><strong className="sales-crm-report-results-count">{filteredRows.length.toLocaleString('en-IN')}</strong>{selectedMetric ? <span className="sales-crm-report-results-category">{selectedMetricLabel}</span> : null}<span className="sales-crm-report-results-copy">{filteredRows.length === 1 ? 'result' : 'results'} found</span></p></div><label className="sales-crm-report-table-search"><Search size={16} /><input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setTablePage(1) }} placeholder="Search lead, student, branch, or owner" aria-label="Search report records" />{search ? <button type="button" onClick={() => { setSearch(''); setTablePage(1) }} aria-label="Clear search"><X size={14} /></button> : null}</label></div>{!filteredRows.length ? <div className="sales-crm-report-empty"><span><Users size={20} /></span><strong>{search ? 'No matching records' : 'No report data'}</strong><p>{search ? 'Try a different search term.' : `There are no records for ${period.label || 'the selected period'}.`}</p></div> : <><div className="sales-crm-report-table-scroll"><table className="sales-crm-report-table"><thead><tr><th>Lead ID</th><th>Student</th><th>Lead Date</th><th>Branch</th><th>Assigned To</th><th>Stage</th><th>Status</th><th>Next Follow-up</th><th>Follow-ups</th></tr></thead><tbody>{visibleRows.map((lead) => <tr key={lead.leadId}><td>{lead.isPendingCompletion ? <span className="sales-crm-report-fresh-lead-text">Fresh Lead</span> : <strong className="sales-crm-report-lead-id">{lead.leadId}</strong>}{lead.studentId ? <small className="sales-crm-report-sub-cell">{lead.studentId}</small> : null}</td><td className="sales-crm-report-student">{lead.isPendingCompletion ? <span className="sales-crm-report-fresh-lead-text">{lead.studentName || 'Fresh Lead'}</span> : lead.studentName || '—'}</td><td>{formatDateOnly(lead.leadDate)}</td><td>{lead.branch || '—'}</td><td>{lead.assignedTo || '—'}</td><td>{lead.isPendingCompletion ? '—' : <span className={`sales-crm-report-badge is-stage-${String(lead.stage || '').toLowerCase()}`}>{readable(lead.stage)}</span>}</td><td>{lead.isPendingCompletion ? <span className="sales-crm-report-badge is-status-pending">Fresh Leads</span> : <span className={`sales-crm-report-badge is-status-${String(lead.status || '').toLowerCase().replaceAll('_', '-')}`}>{readable(lead.status)}</span>}</td><td>{lead.nextFollowUpDate ? `${formatDateOnly(lead.nextFollowUpDate)}${lead.nextFollowUpTime ? ` · ${lead.nextFollowUpTime}` : ''}` : selectedMetric === 'missingLeads' ? 'Not scheduled' : '—'}</td><td>{Number(lead.periodFollowUpCount || 0).toLocaleString('en-IN')}</td></tr>)}</tbody></table></div><div className="sales-crm-report-pagination"><span>Showing {((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, filteredRows.length)} of {filteredRows.length}</span><div><button type="button" disabled={currentPage <= 1} onClick={() => setTablePage((page) => Math.max(1, page - 1))}>Previous</button><strong>Page {currentPage} of {totalPages}</strong><button type="button" disabled={currentPage >= totalPages} onClick={() => setTablePage((page) => Math.min(totalPages, page + 1))}>Next</button></div></div></>}</section>
     </> : null}

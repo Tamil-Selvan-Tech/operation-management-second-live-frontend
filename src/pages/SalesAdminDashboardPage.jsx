@@ -23,17 +23,17 @@ import '../styles/SuperAdminDashboardPage.css'
 import '../styles/SalesAdminDashboardPage.css'
 import '../styles/SalesAdminUploadsPage.css'
 const DASHBOARD_METRICS = [
-  { key: 'newLeads', label: 'New leads', hint: 'Selected date range', icon: UsersRound, accent: 'blue' },
-  { key: 'totalLeads', label: 'Total leads', hint: 'All active leads', icon: BarChart3, accent: 'slate' },
-  { key: 'hotLeads', label: 'HOT leads', hint: 'In selected date range', icon: Flame, accent: 'orange' },
-  { key: 'warmLeads', label: 'WARM leads', hint: 'In selected date range', icon: UserRoundCheck, accent: 'amber' },
-  { key: 'coldLeads', label: 'COLD leads', hint: 'In selected date range', icon: UserRoundX, accent: 'violet' },
-  { key: 'closedLeads', label: 'CLOSED leads', hint: 'In selected date range', icon: CircleX, accent: 'slate' },
-  { key: 'admissionsCompleted', label: 'Admissions completed', hint: 'In selected date range', icon: GraduationCap, accent: 'green' },
-  { key: 'followUpsDueToday', label: 'Follow-ups scheduled', hint: 'In selected date range', icon: CalendarClock, accent: 'blue' },
-  { key: 'overdueFollowUps', label: 'Overdue follow-ups', hint: 'Scheduled in selected range', icon: AlertTriangle, accent: 'orange' },
-  { key: 'pendingAdmissions', label: 'Pending admissions', hint: 'Selected-range HOT leads', icon: BookOpen, accent: 'amber' },
-  { key: 'conversionRate', label: 'Conversion rate', hint: 'Selected-range leads', icon: Percent, accent: 'green', percent: true },
+  { key: 'newLeads', label: 'New leads', hint: 'Overall', icon: UsersRound, accent: 'blue' },
+  { key: 'totalLeads', label: 'Total leads', hint: 'Overall', icon: BarChart3, accent: 'slate' },
+  { key: 'hotLeads', label: 'HOT leads', hint: 'Overall', icon: Flame, accent: 'orange' },
+  { key: 'warmLeads', label: 'WARM leads', hint: 'Overall', icon: UserRoundCheck, accent: 'amber' },
+  { key: 'coldLeads', label: 'COLD leads', hint: 'Overall', icon: UserRoundX, accent: 'violet' },
+  { key: 'closedLeads', label: 'CLOSED leads', hint: 'Overall', icon: CircleX, accent: 'slate' },
+  { key: 'admissionsCompleted', label: 'Admissions completed', hint: 'Overall', icon: GraduationCap, accent: 'green' },
+  { key: 'followUpsDueToday', label: 'Follow-ups scheduled', hint: 'Overall', icon: CalendarClock, accent: 'blue' },
+  { key: 'overdueFollowUps', label: 'Overdue follow-ups', hint: 'Overall', icon: AlertTriangle, accent: 'orange' },
+  { key: 'pendingAdmissions', label: 'Pending admissions', hint: 'Overall HOT leads', icon: BookOpen, accent: 'amber' },
+  { key: 'conversionRate', label: 'Conversion rate', hint: 'Overall leads', icon: Percent, accent: 'green', percent: true },
 ]
 
 function formatDashboardDate(value) {
