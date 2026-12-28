@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react'
-import { CheckCircle2, Clock3, Download, FileAudio, Headphones, Minus, Pause, PhoneIncoming, PhoneOutgoing, Play, Plus, Search, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { CheckCircle2, ChevronDown, Clock3, Download, FileAudio, Minus, Pause, PhoneIncoming, PhoneMissed, PhoneOutgoing, Play, Plus } from 'lucide-react'
+
+const DEMO_BRANCH_ID = 'demo-current-branch'
+const DEMO_BRANCH_NAME = 'Cispro training Placement Service Saibaba Colony'
 
 const DEMO_RECORDINGS = [
   {
@@ -21,43 +24,84 @@ const DEMO_RECORDINGS = [
 
 const formatDuration = (seconds) => seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '0:00'
 
-export function MonthlyReportCallRecordings() {
-  const [type, setType] = useState('All')
-  const [query, setQuery] = useState('')
+function CallRecordingSelect({ value, options, onChange, ariaLabel }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef(null)
+  const selectedOption = options.find((option) => String(option.value) === String(value)) || options[0]
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const closeOnOutsideClick = (event) => { if (!containerRef.current?.contains(event.target)) setIsOpen(false) }
+    const closeOnEscape = (event) => { if (event.key === 'Escape') setIsOpen(false) }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { document.removeEventListener('pointerdown', closeOnOutsideClick); document.removeEventListener('keydown', closeOnEscape) }
+  }, [isOpen])
+
+  return <div ref={containerRef} className={`sales-crm-report-select ${isOpen ? 'is-open' : ''}`}>
+    <button type="button" className="sales-crm-report-select-trigger" aria-label={ariaLabel} aria-expanded={isOpen} onClick={() => setIsOpen((current) => !current)}>
+      <span>{selectedOption?.label || 'Select'}</span><ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
+    </button>
+    {isOpen ? <div className="sales-crm-report-select-menu" role="listbox" aria-label={ariaLabel}>{options.map((option) => <button key={option.value} type="button" role="option" aria-selected={String(option.value) === String(value)} className={`sales-crm-report-select-option ${String(option.value) === String(value) ? 'is-selected' : ''}`} onClick={() => { onChange(option.value); setIsOpen(false) }}>{option.label}</button>)}</div> : null}
+  </div>
+}
+
+export function MonthlyReportCallRecordings({ branches = [] }) {
+  const [branchId, setBranchId] = useState('')
+  const [direction, setDirection] = useState('All')
+  const [statusFilter, setStatusFilter] = useState('All')
   const [expanded, setExpanded] = useState(null)
   const [selectedHistoryId, setSelectedHistoryId] = useState(null)
   const [playing, setPlaying] = useState(null)
   const [downloaded, setDownloaded] = useState([])
+  const [historyPage, setHistoryPage] = useState(1)
 
-  const visible = useMemo(() => DEMO_RECORDINGS.filter((recording) => {
-    const matchesType = type === 'All' || recording.type === type
-    const needle = query.trim().toLowerCase()
-    const matchesSearch = !needle || [recording.id, recording.leadId, recording.student, recording.agent, recording.phone].some((value) => value.toLowerCase().includes(needle))
-    return matchesType && matchesSearch
-  }), [query, type])
+  const branchOptions = useMemo(() => {
+    const configured = branches.map((branch) => ({ value: String(branch.id || branch.branchId || ''), label: branch.branchName || branch.name || branch.branchId })).filter((branch) => branch.value && branch.label)
+    return configured.length ? configured : [{ value: DEMO_BRANCH_ID, label: DEMO_BRANCH_NAME }]
+  }, [branches])
 
-  const ready = visible.filter((item) => item.status === 'Ready')
-  const totalSeconds = ready.reduce((sum, item) => sum + item.seconds, 0)
+  const branchVisible = useMemo(() => DEMO_RECORDINGS.filter((recording) => {
+    const selectedBranch = branchOptions.find((option) => option.value === branchId)
+    const matchesBranch = !branchId || !recording.branchId || recording.branchId === branchId || (recording.branch && recording.branch === selectedBranch?.label)
+    return matchesBranch
+  }), [branchId, branchOptions])
 
+  const visible = useMemo(() => branchVisible.filter((recording) => {
+    const matchesDirection = direction === 'All' || (direction === 'Missed Call' ? recording.outcome === 'Missed Call' : recording.type === direction)
+    const matchesStatus = statusFilter === 'All' || recording.status === statusFilter
+    return matchesDirection && matchesStatus
+  }), [branchVisible, direction, statusFilter])
+
+  const ready = branchVisible.filter((item) => item.status === 'Ready')
+  const currentBranchLabel = branchOptions.length === 1 ? branchOptions[0].label : branchOptions.map((branch) => branch.label).join(', ')
+  const historyPageSize = 5
+  const historyPageCount = Math.max(1, Math.ceil(visible.length / historyPageSize))
+  const currentHistoryPage = Math.min(historyPage, historyPageCount)
+  const visibleHistoryRows = visible.slice((currentHistoryPage - 1) * historyPageSize, currentHistoryPage * historyPageSize)
+  const updateBranchFilter = (value) => { setBranchId(value); setHistoryPage(1) }
+  const updateDirectionFilter = (value) => { setDirection(value); setStatusFilter('All'); setHistoryPage(1) }
+  const updateMetricFilter = (nextDirection = 'All', nextStatus = 'All') => { setDirection(nextDirection); setStatusFilter(nextStatus); setHistoryPage(1) }
   const toggleDownload = (id) => setDownloaded((current) => current.includes(id) ? current : [...current, id])
 
   return <section className="monthly-call-recordings" aria-labelledby="monthly-call-recordings-title">
+    {!selectedHistoryId ? <div className="monthly-call-recording-context-row">
+      <div className="monthly-call-recording-current-branch"><span>Current branch:</span> <strong>{currentBranchLabel}</strong></div>
+      <div className="monthly-call-recording-filters" aria-label="Call recording filters">
+        <CallRecordingSelect value={branchId} ariaLabel="Call recording branch" options={[{ value: '', label: 'All assigned branches' }, ...branchOptions]} onChange={updateBranchFilter} />
+        <CallRecordingSelect value={direction} ariaLabel="Call direction" options={[{ value: 'All', label: 'All directions' }, { value: 'Incoming', label: 'Incoming' }, { value: 'Outgoing', label: 'Outgoing' }, { value: 'Missed Call', label: 'Missed call' }]} onChange={updateDirectionFilter} />
+      </div>
+    </div> : null}
     {!selectedHistoryId ? <div className="monthly-call-recordings-heading">
-      <div><p className="eyebrow">CALL INTELLIGENCE</p><h2 id="monthly-call-recordings-title">Call recordings &amp; history</h2><p>Review dummy call audio, outcomes, sentiment and conversation notes alongside this month&apos;s lead report.</p></div>
-      <span className="monthly-call-recordings-demo"><Sparkles size={15} /> Demo data</span>
+      <div><p className="eyebrow">CALL INTELLIGENCE</p><h2 id="monthly-call-recordings-title">Call recordings &amp; history</h2><p>Review call audio, outcomes, sentiment and conversation notes alongside this month&apos;s lead report.</p></div>
     </div> : null}
 
     {!selectedHistoryId ? <div className="monthly-call-recording-metrics">
-      <article><span className="monthly-call-recording-metric-icon is-blue"><FileAudio size={18} /></span><div><small>Total recordings</small><strong>{visible.length}</strong><em>In selected view</em></div></article>
-      <article><span className="monthly-call-recording-metric-icon is-purple"><Clock3 size={18} /></span><div><small>Total duration</small><strong>{Math.floor(totalSeconds / 60)}m {totalSeconds % 60}s</strong><em>Ready recordings</em></div></article>
-      <article><span className="monthly-call-recording-metric-icon is-green"><CheckCircle2 size={18} /></span><div><small>Connected calls</small><strong>{ready.length}</strong><em>{ready.length ? Math.round((ready.length / Math.max(visible.length, 1)) * 100) : 0}% of selected calls</em></div></article>
-      <article><span className="monthly-call-recording-metric-icon is-amber"><PhoneIncoming size={18} /></span><div><small>Incoming calls</small><strong>{visible.filter((item) => item.type === 'Incoming').length}</strong><em>From all channels</em></div></article>
-      <article><span className="monthly-call-recording-metric-icon is-red"><Headphones size={18} /></span><div><small>Needs review</small><strong>{visible.filter((item) => item.status !== 'Ready').length}</strong><em>Processing or unavailable</em></div></article>
-    </div> : null}
-
-    {!selectedHistoryId ? <div className="monthly-call-recording-filters">
-      <div className="monthly-call-recording-filter-pills" role="tablist" aria-label="Call type filter">{['All', 'Incoming', 'Outgoing'].map((option) => <button key={option} type="button" className={type === option ? 'is-active' : ''} onClick={() => setType(option)} role="tab" aria-selected={type === option}>{option === 'Incoming' ? <PhoneIncoming size={15} /> : option === 'Outgoing' ? <PhoneOutgoing size={15} /> : <FileAudio size={15} />}{option} <span>{option === 'All' ? DEMO_RECORDINGS.length : DEMO_RECORDINGS.filter((item) => item.type === option).length}</span></button>)}</div>
-      <label className="monthly-call-recording-search"><Search size={16} /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search call ID or lead" aria-label="Search call recordings" /></label>
+      <button type="button" className={direction === 'All' && statusFilter === 'All' ? 'monthly-call-recording-metric-button is-active' : 'monthly-call-recording-metric-button'} onClick={() => updateMetricFilter()}><span className="monthly-call-recording-metric-icon is-blue"><FileAudio size={18} /></span><div><small>Total recordings</small><strong>{branchVisible.length}</strong><em>In selected view</em></div></button>
+      <button type="button" className={statusFilter === 'Ready' ? 'monthly-call-recording-metric-button is-active' : 'monthly-call-recording-metric-button'} onClick={() => updateMetricFilter('All', 'Ready')}><span className="monthly-call-recording-metric-icon is-green"><CheckCircle2 size={18} /></span><div><small>Connected calls</small><strong>{ready.length}</strong><em>{ready.length ? Math.round((ready.length / Math.max(branchVisible.length, 1)) * 100) : 0}% of selected calls</em></div></button>
+      <button type="button" className={direction === 'Incoming' && statusFilter === 'All' ? 'monthly-call-recording-metric-button is-active' : 'monthly-call-recording-metric-button'} onClick={() => updateMetricFilter('Incoming')}><span className="monthly-call-recording-metric-icon is-amber"><PhoneIncoming size={18} /></span><div><small>Incoming calls</small><strong>{branchVisible.filter((item) => item.type === 'Incoming').length}</strong><em>From all channels</em></div></button>
+      <button type="button" className={direction === 'Outgoing' && statusFilter === 'All' ? 'monthly-call-recording-metric-button is-active' : 'monthly-call-recording-metric-button'} onClick={() => updateMetricFilter('Outgoing')}><span className="monthly-call-recording-metric-icon is-purple"><PhoneOutgoing size={18} /></span><div><small>Outgoing calls</small><strong>{branchVisible.filter((item) => item.type === 'Outgoing').length}</strong><em>From all channels</em></div></button>
+      <button type="button" className={direction === 'Missed Call' && statusFilter === 'All' ? 'monthly-call-recording-metric-button is-active' : 'monthly-call-recording-metric-button'} onClick={() => updateMetricFilter('Missed Call')}><span className="monthly-call-recording-metric-icon is-red"><PhoneMissed size={18} /></span><div><small>Missed calls</small><strong>{branchVisible.filter((item) => item.outcome === 'Missed Call').length}</strong><em>Follow-up required</em></div></button>
     </div> : null}
 
     {selectedHistoryId ? <div className="monthly-call-recording-detail-heading"><button type="button" onClick={() => { setSelectedHistoryId(null); setExpanded(null); setPlaying(null) }}>← Back</button></div> : null}
@@ -74,6 +118,6 @@ export function MonthlyReportCallRecordings() {
       </article>
     })}</div>
     {!visible.length ? <div className="monthly-call-recordings-empty"><FileAudio size={22} /><strong>No recordings found</strong><span>Try a different call type or search term.</span></div> : null}
-    {!selectedHistoryId ? <div className="monthly-call-recording-history"><div><h3>Recent call history</h3><p>Click any call to open its recording, analysis and transcript.</p></div><div className="monthly-call-history-table-wrap"><table><thead><tr><th>Call ID</th><th>Lead</th><th>Type</th><th>Date &amp; time</th><th>Duration</th><th>Status</th></tr></thead><tbody>{visible.map((recording) => { const leadCallCount = visible.filter((item) => item.leadId === recording.leadId).length; return <tr key={recording.id} tabIndex={0} onClick={() => { setSelectedHistoryId(recording.id); setExpanded(recording.id); window.requestAnimationFrame(() => document.getElementById(`monthly-call-${recording.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedHistoryId(recording.id); setExpanded(recording.id) } }}><td><strong>{recording.id}</strong><small>Open recording</small></td><td>{recording.student}<small>{recording.leadId} · {leadCallCount} {leadCallCount === 1 ? 'call' : 'calls'}</small></td><td><span className={`monthly-call-history-type is-${recording.type.toLowerCase()}`}>{recording.type}</span></td><td>{recording.date}<small>{recording.time}</small></td><td>{recording.duration}</td><td><span className={`monthly-call-history-status is-${recording.status.toLowerCase()}`}>{recording.status}</span></td></tr> })}</tbody></table></div></div> : null}
+    {!selectedHistoryId ? <div className="monthly-call-recording-history"><div><h3>Recent call history</h3><p>Click any call to open its recording, analysis and transcript.</p></div><div className="monthly-call-history-table-wrap"><table><thead><tr><th>Call ID</th><th>Lead</th><th>Type</th><th>Date &amp; time</th><th>Duration</th><th>Status</th></tr></thead><tbody>{visibleHistoryRows.map((recording) => { const leadCallCount = visible.filter((item) => item.leadId === recording.leadId).length; return <tr key={recording.id} tabIndex={0} onClick={() => { setSelectedHistoryId(recording.id); setExpanded(recording.id); window.requestAnimationFrame(() => document.getElementById(`monthly-call-${recording.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedHistoryId(recording.id); setExpanded(recording.id) } }}><td><strong>{recording.id}</strong><small>Open recording</small></td><td>{recording.student}<small>{recording.leadId} · {leadCallCount} {leadCallCount === 1 ? 'call' : 'calls'}</small></td><td><span className={`monthly-call-history-type is-${recording.type.toLowerCase()}`}>{recording.type}</span></td><td>{recording.date}<small>{recording.time}</small></td><td>{recording.duration}</td><td><span className={`monthly-call-history-status is-${recording.status.toLowerCase()}`}>{recording.status}</span></td></tr> })}</tbody></table></div>{historyPageCount > 1 ? <div className="monthly-call-history-pagination"><span>Showing {(currentHistoryPage - 1) * historyPageSize + 1}-{Math.min(currentHistoryPage * historyPageSize, visible.length)} of {visible.length} calls</span><div><button type="button" disabled={currentHistoryPage === 1} onClick={() => setHistoryPage((page) => Math.max(1, page - 1))}>Previous</button><strong>Page {currentHistoryPage} of {historyPageCount}</strong><button type="button" disabled={currentHistoryPage === historyPageCount} onClick={() => setHistoryPage((page) => Math.min(historyPageCount, page + 1))}>Next</button></div></div> : null}</div> : null}
   </section>
 }

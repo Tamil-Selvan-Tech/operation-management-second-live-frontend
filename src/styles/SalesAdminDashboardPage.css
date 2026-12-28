@@ -1052,6 +1052,42 @@
   gap: 8px;
 }
 
+.sales-crm-report-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid #e3ebf5;
+}
+
+.sales-crm-report-tabs button {
+  position: relative;
+  min-height: 40px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: #6c7d93;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sales-crm-report-tabs button::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  content: '';
+}
+
+.sales-crm-report-tabs button:hover { color: #286bd4; }
+.sales-crm-report-tabs button.is-active { color: #286bd4; }
+.sales-crm-report-tabs button.is-active::after { background: #286bd4; }
+
 .sales-crm-report-period {
   min-width: 155px;
   padding: 10px 13px;
@@ -1336,6 +1372,8 @@
   .sales-crm-report-filter-actions { grid-column: auto; }
   .sales-crm-report-filter-actions button { flex: 1; }
   .sales-crm-report-pagination { align-items: flex-start; flex-direction: column; }
+  .sales-crm-report-tabs { gap: 16px; overflow-x: auto; }
+  .sales-crm-report-tabs button { flex: 0 0 auto; font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
