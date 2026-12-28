@@ -67,6 +67,7 @@ export function SocketProvider({ children }) {
   const value = useMemo(() => ({
     ...connection,
     isSuperAdminSocket: isSuperAdminSession,
+    subscribeEvent: subscribeSocketEvent,
   }), [connection, isSuperAdminSession])
 
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>

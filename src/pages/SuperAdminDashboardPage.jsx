@@ -73,6 +73,8 @@ import { loadBranchStudents } from '../lib/branchStudentStore'
 import { loadBranchPaymentHistoryEntries } from '../lib/branchPaymentHistoryStore'
 import { buildModernPaymentReceiptHtml } from '../components/payments/RecordPayment'
 import '../styles/SuperAdminDashboardPage.css'
+import { useSocket } from '../realtime/socketContext'
+import { SUPER_ADMIN_CONNECTION_READY_EVENT, SUPER_ADMIN_DASHBOARD_EVENTS } from '../realtime/dashboardEvents'
 
 function normalizeSuperAdminMatch(value) {
   return String(value || '').trim().toLowerCase()
@@ -724,6 +726,7 @@ export function SuperAdminDashboardPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { signOut, user } = useAuth()
+  const { subscribeEvent } = useSocket()
   const [persistedEmbeddedView] = useState(() => readPersistedEmbeddedView())
   const [activeSection, setActiveSection] = useState(() => getInitialSuperAdminSection(location.search))
   const [isSectionLoading, setIsSectionLoading] = useState(true)
@@ -754,6 +757,7 @@ export function SuperAdminDashboardPage() {
   const [globalLeaveStatusFilter, setGlobalLeaveStatusFilter] = useState('all')
   const [globalLeaveSort, setGlobalLeaveSort] = useState('createdAt')
   const [globalStudentRefreshKey, setGlobalStudentRefreshKey] = useState(0)
+  const [globalManagementRefreshKey, setGlobalManagementRefreshKey] = useState(0)
   const [isGlobalStudentsLoading, setIsGlobalStudentsLoading] = useState(true)
   const [isGlobalManagementLoading, setIsGlobalManagementLoading] = useState(false)
   const [globalManagementError, setGlobalManagementError] = useState('')
@@ -1037,6 +1041,26 @@ export function SuperAdminDashboardPage() {
   }, [])
 
   useEffect(() => {
+    let timerId = null
+    const refreshDashboardData = () => {
+      if (timerId) window.clearTimeout(timerId)
+      timerId = window.setTimeout(() => {
+        timerId = null
+        void loadBranches()
+        setGlobalStudentRefreshKey((current) => current + 1)
+        setGlobalManagementRefreshKey((current) => current + 1)
+      }, 50)
+    }
+    const unsubscribeManagement = subscribeEvent(SUPER_ADMIN_DASHBOARD_EVENTS.MANAGEMENT_INVALIDATED, refreshDashboardData)
+    const unsubscribeReady = subscribeEvent(SUPER_ADMIN_CONNECTION_READY_EVENT, refreshDashboardData)
+    return () => {
+      if (timerId) window.clearTimeout(timerId)
+      unsubscribeManagement?.()
+      unsubscribeReady?.()
+    }
+  }, [loadBranches, subscribeEvent])
+
+  useEffect(() => {
     const view = new URLSearchParams(location.search).get('view')
     const needsFaculty = activeSection === 'faculty'
     const needsBatches = activeSection === 'faculty' || activeSection === 'reports'
@@ -1124,7 +1148,7 @@ export function SuperAdminDashboardPage() {
 
     void loadGlobalManagementData()
     return () => { cancelled = true }
-  }, [activeSection, branches, location.search])
+  }, [activeSection, branches, globalManagementRefreshKey, location.search])
 
 useEffect(() => {
   if (!isStatusFilterOpen) return undefined

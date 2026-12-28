@@ -8,6 +8,8 @@ import { TrendingCourses } from './TrendingCourses'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { formatSuperAdminDateRange, getSuperAdminDateRange, SUPER_ADMIN_DATE_PRESETS } from '../lib/superAdminDateRange'
 import { SuperAdminSalesCrmOverview } from './SuperAdminSalesCrmOverview'
+import { useSocket } from '../realtime/socketContext'
+import { SUPER_ADMIN_CONNECTION_READY_EVENT, SUPER_ADMIN_DASHBOARD_EVENTS } from '../realtime/dashboardEvents'
 
 const emptyValue = '—'
 const DASHBOARD_LAYOUT_STORAGE_KEY = 'cispro:super-admin-dashboard-layout'
@@ -82,6 +84,7 @@ function BranchPerformanceSkeletonRows() {
 }
 
 export function SuperAdminOverallDashboard({ branches, userKey = 'super-admin', onOpenStudent360 }) {
+  const { subscribeEvent } = useSocket()
   const location = useLocation()
   const navigate = useNavigate()
   const branchIdFromUrl = new URLSearchParams(location.search).get('branchId') || ''
@@ -203,6 +206,27 @@ export function SuperAdminOverallDashboard({ branches, userKey = 'super-admin', 
       window.removeEventListener('cispro:discontinuation-approved', handleDiscontinuationApproved)
     }
   }, [load])
+
+  useEffect(() => {
+    let timerId = null
+    const refreshOverview = () => {
+      if (timerId) window.clearTimeout(timerId)
+      timerId = window.setTimeout(() => {
+        timerId = null
+        void load()
+        if (appliedDateRange || branchPerformancePeriod !== 'thisMonth' || branchPerformanceStartDate || branchPerformanceEndDate) {
+          void loadBranchPerformance()
+        }
+      }, 50)
+    }
+    const unsubscribeOverview = subscribeEvent(SUPER_ADMIN_DASHBOARD_EVENTS.OVERVIEW_INVALIDATED, refreshOverview)
+    const unsubscribeReady = subscribeEvent(SUPER_ADMIN_CONNECTION_READY_EVENT, refreshOverview)
+    return () => {
+      if (timerId) window.clearTimeout(timerId)
+      unsubscribeOverview?.()
+      unsubscribeReady?.()
+    }
+  }, [appliedDateRange, branchPerformanceEndDate, branchPerformancePeriod, branchPerformanceStartDate, load, loadBranchPerformance, subscribeEvent])
 
   useEffect(() => {
     if (!appliedDateRange && branchPerformancePeriod === 'thisMonth' && !branchPerformanceStartDate && !branchPerformanceEndDate && defaultBranchPerformanceReadyRef.current) {

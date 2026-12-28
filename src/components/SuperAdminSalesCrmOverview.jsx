@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getSuperAdminSalesCrmAnalytics } from '../services/superAdminDashboardService'
+import { useSocket } from '../realtime/socketContext'
+import { SUPER_ADMIN_CONNECTION_READY_EVENT, SUPER_ADMIN_DASHBOARD_EVENTS } from '../realtime/dashboardEvents'
 import '../styles/SuperAdminSalesCrmOverview.css'
 
 function Metric({ label, value, note, tone = 'blue' }) { return <article className={`sa-crm-metric ${tone}`}><span>{label}</span><strong>{value}</strong><small>{note}</small></article> }
@@ -14,6 +16,7 @@ function CrmLoadingSkeleton({ showMetrics }) {
 
 export function SuperAdminSalesCrmOverview({ branches = [], dateRange = null, onSummaryChange = null, showMetrics = true, hideAnalytics = false, chartOnly = false }) {
   const navigate = useNavigate()
+  const { subscribeEvent } = useSocket()
   const [period, setPeriod] = useState('monthly')
   const [branchId, setBranchId] = useState('')
   const [adminId, setAdminId] = useState('')
@@ -21,6 +24,24 @@ export function SuperAdminSalesCrmOverview({ branches = [], dateRange = null, on
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+  useEffect(() => {
+    let timerId = null
+    const refresh = () => {
+      if (timerId) window.clearTimeout(timerId)
+      timerId = window.setTimeout(() => {
+        timerId = null
+        setRefreshKey((current) => current + 1)
+      }, 50)
+    }
+    const unsubscribeOverview = subscribeEvent(SUPER_ADMIN_DASHBOARD_EVENTS.OVERVIEW_INVALIDATED, refresh)
+    const unsubscribeReady = subscribeEvent(SUPER_ADMIN_CONNECTION_READY_EVENT, refresh)
+    return () => {
+      if (timerId) window.clearTimeout(timerId)
+      unsubscribeOverview?.()
+      unsubscribeReady?.()
+    }
+  }, [subscribeEvent])
   useEffect(() => {
     let cancelled = false
     const timer = window.setTimeout(async () => {
@@ -30,7 +51,7 @@ export function SuperAdminSalesCrmOverview({ branches = [], dateRange = null, on
       finally { if (!cancelled) setLoading(false) }
     }, 250)
     return () => { cancelled = true; window.clearTimeout(timer) }
-  }, [period, branchId, adminId, adminSearch, dateRange?.startDate, dateRange?.endDate])
+  }, [period, branchId, adminId, adminSearch, dateRange?.startDate, dateRange?.endDate, refreshKey])
   const summary = useMemo(() => data?.summary || {}, [data?.summary])
   useEffect(() => { onSummaryChange?.(summary) }, [onSummaryChange, summary])
   const admins = data?.salesAdmins || []
