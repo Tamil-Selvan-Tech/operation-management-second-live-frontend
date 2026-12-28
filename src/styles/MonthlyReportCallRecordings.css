@@ -27,3 +27,19 @@
 .monthly-call-recording-metric-button{display:flex;align-items:center;gap:11px;min-width:0;width:100%;padding:14px;border:1px solid #e2eaf3;border-radius:13px;background:#fbfdff;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
 .monthly-call-recording-metric-button:hover,.monthly-call-recording-metric-button.is-active{border-color:#9fc5ee;box-shadow:0 4px 14px rgba(55,111,171,.1);transform:translateY(-1px)}
 .monthly-call-recording-metric-button:focus-visible{outline:2px solid #4a90df;outline-offset:2px}
+
+.monthly-call-recording-period-row{display:flex;justify-content:flex-end;margin-bottom:12px}
+.monthly-call-recording-period-row .sales-crm-report-period{min-width:180px}
+
+/* Keep the call-report filters visible beside the title on wide screens. */
+@media (min-width:761px){
+  .monthly-call-recordings{position:relative}
+  .monthly-call-recording-context-row{position:absolute;top:24px;right:24px;z-index:5;margin:0;padding:0;border:0;gap:10px}
+  .monthly-call-recording-context-row .sales-crm-report-period-picker{flex:0 0 180px}
+  .monthly-call-recording-context-row .monthly-call-recording-filters{min-width:440px}
+  .monthly-call-recordings-heading{min-height:64px;padding-right:650px}
+}
+@media (max-width:1100px) and (min-width:761px){
+  .monthly-call-recording-context-row{position:static;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #e8eff6}
+  .monthly-call-recordings-heading{min-height:0;padding-right:0}
+}

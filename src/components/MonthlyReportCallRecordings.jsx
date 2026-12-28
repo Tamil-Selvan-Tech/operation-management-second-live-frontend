@@ -46,10 +46,14 @@ function CallRecordingSelect({ value, options, onChange, ariaLabel }) {
   </div>
 }
 
-export function MonthlyReportCallRecordings({ branches = [] }) {
+export function MonthlyReportCallRecordings({ branches = [], monthOptions = [], yearOptions = [], initialMonth = '12', initialYear = '2026' }) {
   const [branchId, setBranchId] = useState('')
   const [direction, setDirection] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
+  const [periodPickerOpen, setPeriodPickerOpen] = useState(false)
+  const [periodDraft, setPeriodDraft] = useState({ month: String(initialMonth || '12').padStart(2, '0'), year: String(initialYear || '2026') })
+  const [selectedPeriod, setSelectedPeriod] = useState({ month: String(initialMonth || '12').padStart(2, '0'), year: String(initialYear || '2026') })
+  const periodPickerRef = useRef(null)
   const [expanded, setExpanded] = useState(null)
   const [selectedHistoryId, setSelectedHistoryId] = useState(null)
   const [playing, setPlaying] = useState(null)
@@ -67,13 +71,18 @@ export function MonthlyReportCallRecordings({ branches = [] }) {
     return matchesBranch
   }), [branchId, branchOptions])
 
-  const visible = useMemo(() => branchVisible.filter((recording) => {
+  const periodVisible = useMemo(() => branchVisible.filter((recording) => {
+    const recordingDate = new Date(`${recording.date} 12:00:00 GMT+0000`)
+    return String(recordingDate.getUTCMonth() + 1).padStart(2, '0') === selectedPeriod.month && String(recordingDate.getUTCFullYear()) === selectedPeriod.year
+  }), [branchVisible, selectedPeriod])
+
+  const visible = useMemo(() => periodVisible.filter((recording) => {
     const matchesDirection = direction === 'All' || (direction === 'Missed Call' ? recording.outcome === 'Missed Call' : recording.type === direction)
     const matchesStatus = statusFilter === 'All' || recording.status === statusFilter
     return matchesDirection && matchesStatus
-  }), [branchVisible, direction, statusFilter])
+  }), [periodVisible, direction, statusFilter])
 
-  const ready = branchVisible.filter((item) => item.status === 'Ready')
+  const ready = periodVisible.filter((item) => item.status === 'Ready')
   const currentBranchLabel = branchOptions.length === 1 ? branchOptions[0].label : branchOptions.map((branch) => branch.label).join(', ')
   const historyPageSize = 5
   const historyPageCount = Math.max(1, Math.ceil(visible.length / historyPageSize))
@@ -82,18 +91,30 @@ export function MonthlyReportCallRecordings({ branches = [] }) {
   const updateBranchFilter = (value) => { setBranchId(value); setHistoryPage(1) }
   const updateDirectionFilter = (value) => { setDirection(value); setStatusFilter('All'); setHistoryPage(1) }
   const updateMetricFilter = (nextDirection = 'All', nextStatus = 'All') => { setDirection(nextDirection); setStatusFilter(nextStatus); setHistoryPage(1) }
+  const applyPeriod = () => { setSelectedPeriod(periodDraft); setPeriodPickerOpen(false); setHistoryPage(1) }
+  const selectedMonthLabel = monthOptions.find(([value]) => value === selectedPeriod.month)?.[1] || selectedPeriod.month
+  useEffect(() => {
+    if (!periodPickerOpen) return undefined
+    const closePeriodPicker = (event) => { if (!periodPickerRef.current?.contains(event.target)) setPeriodPickerOpen(false) }
+    const closeOnEscape = (event) => { if (event.key === 'Escape') setPeriodPickerOpen(false) }
+    document.addEventListener('pointerdown', closePeriodPicker)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { document.removeEventListener('pointerdown', closePeriodPicker); document.removeEventListener('keydown', closeOnEscape) }
+  }, [periodPickerOpen])
   const toggleDownload = (id) => setDownloaded((current) => current.includes(id) ? current : [...current, id])
 
   return <section className="monthly-call-recordings" aria-labelledby="monthly-call-recordings-title">
-    {!selectedHistoryId ? <div className="monthly-call-recording-context-row">
-      <div className="monthly-call-recording-current-branch"><span>Current branch:</span> <strong>{currentBranchLabel}</strong></div>
+    {!selectedHistoryId ? <div className="monthly-call-recording-context-row"><div ref={periodPickerRef} className={'sales-crm-report-period-picker ' + (periodPickerOpen ? 'is-open' : '')}>
+      <button type="button" className="sales-crm-report-period" onClick={() => { setPeriodDraft(selectedPeriod); setPeriodPickerOpen((open) => !open) }} aria-haspopup="dialog" aria-expanded={periodPickerOpen} aria-label="Choose call recording month and year"><span>REPORTING PERIOD</span><strong>{selectedMonthLabel} {selectedPeriod.year}</strong><ChevronDown className="sales-crm-report-period-chevron" size={16} strokeWidth={2.2} aria-hidden="true" /></button>
+      {periodPickerOpen ? <div className="sales-crm-report-period-popover" role="dialog" aria-label="Choose call recording reporting period"><div className="sales-crm-report-period-popover-heading"><strong>Select reporting period</strong><span>Only call recordings from this month will be shown.</span></div><label className="sales-crm-report-period-field">Month<CallRecordingSelect value={periodDraft.month} ariaLabel="Call recording month" options={monthOptions.map(([value, label]) => ({ value, label }))} onChange={(value) => setPeriodDraft((current) => ({ ...current, month: value }))} /></label><label className="sales-crm-report-period-field">Year<CallRecordingSelect value={periodDraft.year} ariaLabel="Call recording year" options={yearOptions.map((year) => ({ value: year, label: year }))} onChange={(value) => setPeriodDraft((current) => ({ ...current, year: value }))} /></label><div className="sales-crm-report-period-actions"><button type="button" className="sales-crm-report-period-cancel" onClick={() => setPeriodPickerOpen(false)}>Cancel</button><button type="button" className="sales-crm-report-period-apply" onClick={applyPeriod}>Apply period</button></div></div> : null}
+    </div>
       <div className="monthly-call-recording-filters" aria-label="Call recording filters">
         <CallRecordingSelect value={branchId} ariaLabel="Call recording branch" options={[{ value: '', label: 'All assigned branches' }, ...branchOptions]} onChange={updateBranchFilter} />
         <CallRecordingSelect value={direction} ariaLabel="Call direction" options={[{ value: 'All', label: 'All directions' }, { value: 'Incoming', label: 'Incoming' }, { value: 'Outgoing', label: 'Outgoing' }, { value: 'Missed Call', label: 'Missed call' }]} onChange={updateDirectionFilter} />
       </div>
     </div> : null}
     {!selectedHistoryId ? <div className="monthly-call-recordings-heading">
-      <div><p className="eyebrow">CALL INTELLIGENCE</p><h2 id="monthly-call-recordings-title">Call recordings &amp; history</h2><p>Review call audio, outcomes, sentiment and conversation notes alongside this month&apos;s lead report.</p></div>
+      <div><p className="eyebrow">CALL INTELLIGENCE</p><h2 id="monthly-call-recordings-title">Call recordings &amp; history</h2><p>Review recordings and call insights for the selected period.</p></div>
     </div> : null}
 
     {!selectedHistoryId ? <div className="monthly-call-recording-metrics">
@@ -118,6 +139,6 @@ export function MonthlyReportCallRecordings({ branches = [] }) {
       </article>
     })}</div>
     {!visible.length ? <div className="monthly-call-recordings-empty"><FileAudio size={22} /><strong>No recordings found</strong><span>Try a different call type or search term.</span></div> : null}
-    {!selectedHistoryId ? <div className="monthly-call-recording-history"><div><h3>Recent call history</h3><p>Click any call to open its recording, analysis and transcript.</p></div><div className="monthly-call-history-table-wrap"><table><thead><tr><th>Call ID</th><th>Lead</th><th>Type</th><th>Date &amp; time</th><th>Duration</th><th>Status</th></tr></thead><tbody>{visibleHistoryRows.map((recording) => { const leadCallCount = visible.filter((item) => item.leadId === recording.leadId).length; return <tr key={recording.id} tabIndex={0} onClick={() => { setSelectedHistoryId(recording.id); setExpanded(recording.id); window.requestAnimationFrame(() => document.getElementById(`monthly-call-${recording.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedHistoryId(recording.id); setExpanded(recording.id) } }}><td><strong>{recording.id}</strong><small>Open recording</small></td><td>{recording.student}<small>{recording.leadId} · {leadCallCount} {leadCallCount === 1 ? 'call' : 'calls'}</small></td><td><span className={`monthly-call-history-type is-${recording.type.toLowerCase()}`}>{recording.type}</span></td><td>{recording.date}<small>{recording.time}</small></td><td>{recording.duration}</td><td><span className={`monthly-call-history-status is-${recording.status.toLowerCase()}`}>{recording.status}</span></td></tr> })}</tbody></table></div>{historyPageCount > 1 ? <div className="monthly-call-history-pagination"><span>Showing {(currentHistoryPage - 1) * historyPageSize + 1}-{Math.min(currentHistoryPage * historyPageSize, visible.length)} of {visible.length} calls</span><div><button type="button" disabled={currentHistoryPage === 1} onClick={() => setHistoryPage((page) => Math.max(1, page - 1))}>Previous</button><strong>Page {currentHistoryPage} of {historyPageCount}</strong><button type="button" disabled={currentHistoryPage === historyPageCount} onClick={() => setHistoryPage((page) => Math.min(historyPageCount, page + 1))}>Next</button></div></div> : null}</div> : null}
+    {!selectedHistoryId ? <div className="monthly-call-recording-history"><div><h3>Recent call history</h3><p>Click any call to open its recording, analysis and transcript.</p></div><div className="monthly-call-history-table-wrap"><table><thead><tr><th>Call ID</th><th>Lead</th><th>Direction</th><th>Date &amp; time</th><th>Duration</th><th>Status</th></tr></thead><tbody>{visibleHistoryRows.map((recording) => { const leadCallCount = visible.filter((item) => item.leadId === recording.leadId).length; return <tr key={recording.id} tabIndex={0} onClick={() => { setSelectedHistoryId(recording.id); setExpanded(recording.id); window.requestAnimationFrame(() => document.getElementById(`monthly-call-${recording.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedHistoryId(recording.id); setExpanded(recording.id) } }}><td><strong>{recording.id}</strong><small>Open recording</small></td><td>{recording.student}<small>{recording.leadId} · {leadCallCount} {leadCallCount === 1 ? 'call' : 'calls'}</small></td><td><span className={`monthly-call-history-type is-${recording.type.toLowerCase()}`}>{recording.type}</span></td><td>{recording.date}<small>{recording.time}</small></td><td>{recording.duration}</td><td><span className={`monthly-call-history-status is-${recording.status.toLowerCase()}`}>{recording.status}</span></td></tr> })}</tbody></table></div>{historyPageCount > 1 ? <div className="monthly-call-history-pagination"><span>Showing {(currentHistoryPage - 1) * historyPageSize + 1}-{Math.min(currentHistoryPage * historyPageSize, visible.length)} of {visible.length} calls</span><div><button type="button" disabled={currentHistoryPage === 1} onClick={() => setHistoryPage((page) => Math.max(1, page - 1))}>Previous</button><strong>Page {currentHistoryPage} of {historyPageCount}</strong><button type="button" disabled={currentHistoryPage === historyPageCount} onClick={() => setHistoryPage((page) => Math.min(historyPageCount, page + 1))}>Next</button></div></div> : null}</div> : null}
   </section>
 }
