@@ -138,7 +138,35 @@ export function SuperAdminNotificationBell({
     return () => window.clearTimeout(timerId)
   }, [])
 
-  useEffect(() => subscribeSuperAdminNotificationEvents(() => {
+  useEffect(() => subscribeSuperAdminNotificationEvents((payload, eventName) => {
+    const incoming = payload?.notification
+    if (eventName === 'notification.created' && incoming?.id) {
+      setNotifications((current) => {
+        if (current.some((item) => String(item.id) === String(incoming.id))) return current
+        return [
+          normalizeBellNotification({ ...incoming, message: '', read: false, dropdownViewed: false }),
+          ...current,
+        ]
+      })
+    }
+
+    if (eventName === 'notification.updated' && incoming?.id) {
+      setNotifications((current) => current.map((item) => (
+        String(item.id) === String(incoming.id)
+          ? { ...item, ...incoming, dropdownViewed: Boolean(incoming.read) }
+          : item
+      )))
+    }
+
+    if (eventName === 'notification.read' && Array.isArray(payload?.notificationIds)) {
+      const readIds = new Set(payload.notificationIds.map(String))
+      setNotifications((current) => current.map((item) => (
+        readIds.has(String(item.id))
+          ? { ...item, read: true, dropdownViewed: true }
+          : item
+      )))
+    }
+
     void refreshNotifications()
   }), [])
 

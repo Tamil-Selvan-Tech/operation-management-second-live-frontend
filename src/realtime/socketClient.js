@@ -20,6 +20,7 @@ function getSocketUrl() {
 
 const stateListeners = new Set()
 const eventListeners = new Map()
+const socketEventHandlers = new Map()
 
 let socket = null
 let activeToken = null
@@ -30,6 +31,28 @@ function notifyState(state) {
 
 function notifyEvent(eventName, payload) {
   eventListeners.get(eventName)?.forEach((listener) => listener(payload))
+}
+
+function bindSocketEvent(targetSocket, eventName) {
+  if (socketEventHandlers.has(eventName)) return
+
+  const handler = (payload) => {
+    if (eventName === SUPER_ADMIN_CONNECTION_READY_EVENT) {
+      console.info('[socket] Super Admin connection-ready received', payload)
+    }
+    notifyEvent(eventName, payload)
+  }
+
+  socketEventHandlers.set(eventName, handler)
+  targetSocket.on(eventName, handler)
+}
+
+function unbindSocketEvent(eventName) {
+  const handler = socketEventHandlers.get(eventName)
+  if (!handler) return
+
+  socket?.off(eventName, handler)
+  socketEventHandlers.delete(eventName)
 }
 
 function createSocket(token) {
@@ -67,10 +90,7 @@ function createSocket(token) {
     }
   })
 
-  nextSocket.on(SUPER_ADMIN_CONNECTION_READY_EVENT, (payload) => {
-    console.info('[socket] Super Admin connection-ready received', payload)
-    notifyEvent(SUPER_ADMIN_CONNECTION_READY_EVENT, payload)
-  })
+  eventListeners.forEach((_listeners, eventName) => bindSocketEvent(nextSocket, eventName))
 
   return nextSocket
 }
@@ -105,6 +125,7 @@ export function disconnectSuperAdminSocket() {
 
   socket.disconnect()
   socket.removeAllListeners()
+  socketEventHandlers.clear()
   socket = null
   notifyState({ status: 'disconnected', socketId: null, error: null })
 }
@@ -115,13 +136,20 @@ export function subscribeSocketState(listener) {
 }
 
 export function subscribeSocketEvent(eventName, listener) {
-  if (!eventListeners.has(eventName)) eventListeners.set(eventName, new Set())
-  eventListeners.get(eventName).add(listener)
+  const normalizedEventName = String(eventName || '').trim()
+  if (!normalizedEventName || typeof listener !== 'function') return () => {}
+
+  if (!eventListeners.has(normalizedEventName)) eventListeners.set(normalizedEventName, new Set())
+  eventListeners.get(normalizedEventName).add(listener)
+  if (socket) bindSocketEvent(socket, normalizedEventName)
 
   return () => {
-    const listeners = eventListeners.get(eventName)
+    const listeners = eventListeners.get(normalizedEventName)
     listeners?.delete(listener)
-    if (listeners?.size === 0) eventListeners.delete(eventName)
+    if (listeners?.size === 0) {
+      eventListeners.delete(normalizedEventName)
+      unbindSocketEvent(normalizedEventName)
+    }
   }
 }
 
