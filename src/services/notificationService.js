@@ -1,4 +1,43 @@
 import { request } from './apiClient'
+import {
+  subscribeSocketEvent,
+  SUPER_ADMIN_CONNECTION_READY_EVENT,
+} from '../realtime/socketClient'
+
+const SUPER_ADMIN_NOTIFICATION_SOCKET_EVENTS = [
+  SUPER_ADMIN_CONNECTION_READY_EVENT,
+  'notification.created',
+  'notification.updated',
+  'notification.read',
+]
+
+const notificationRealtimeListeners = new Set()
+let notificationRealtimeUnsubscribers = []
+
+function ensureNotificationRealtimeBridge() {
+  if (notificationRealtimeUnsubscribers.length || typeof window === 'undefined') return
+
+  notificationRealtimeUnsubscribers = SUPER_ADMIN_NOTIFICATION_SOCKET_EVENTS.map((eventName) =>
+    subscribeSocketEvent(eventName, (payload) => {
+      notificationRealtimeListeners.forEach((listener) => listener(payload, eventName))
+    }),
+  )
+}
+
+export function subscribeSuperAdminNotificationEvents(listener) {
+  if (typeof listener !== 'function') return () => {}
+
+  notificationRealtimeListeners.add(listener)
+  ensureNotificationRealtimeBridge()
+
+  return () => {
+    notificationRealtimeListeners.delete(listener)
+    if (notificationRealtimeListeners.size === 0) {
+      notificationRealtimeUnsubscribers.forEach((unsubscribe) => unsubscribe())
+      notificationRealtimeUnsubscribers = []
+    }
+  }
+}
 
 // Notification bells and dashboard sections can mount together (and React
 // StrictMode replays mount effects in development). Share only in-flight GETs

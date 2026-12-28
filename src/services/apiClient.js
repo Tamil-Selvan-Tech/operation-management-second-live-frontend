@@ -34,6 +34,7 @@ let backendWarmupInFlight = null
 let sessionExpiredHandler = null
 let sessionExpiredNotified = false
 let lastRefreshFailureStatus = null
+const authTokenListeners = new Set()
 export let impersonateBranchId = null
 export let impersonateSalesAdminId = null
 
@@ -63,18 +64,32 @@ function parseFileNameFromContentDisposition(headerValue = '') {
 }
 
 export function setAuthTokens(nextAccessToken, nextRefreshToken = null) {
+  const previousAccessToken = accessToken
+  const previousRefreshToken = refreshToken
   accessToken = nextAccessToken || null
   refreshToken = nextRefreshToken || null
   lastRefreshFailureStatus = null
   sessionExpiredNotified = false
+
+  if (previousAccessToken !== accessToken || previousRefreshToken !== refreshToken) {
+    authTokenListeners.forEach((listener) => listener({ accessToken, refreshToken }))
+  }
 }
 
 export function clearAuthTokens() {
+  const hadTokens = Boolean(accessToken || refreshToken)
   accessToken = null
   refreshToken = null
   refreshInFlight = null
   lastRefreshFailureStatus = null
   sessionExpiredNotified = false
+
+  if (hadTokens) authTokenListeners.forEach((listener) => listener({ accessToken: null, refreshToken: null }))
+}
+
+export function subscribeAuthTokenChanges(listener) {
+  authTokenListeners.add(listener)
+  return () => authTokenListeners.delete(listener)
 }
 
 export function setSessionExpiredHandler(handler) {

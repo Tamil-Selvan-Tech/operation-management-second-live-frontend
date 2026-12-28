@@ -27,7 +27,11 @@ import { useAuth } from '../auth/useAuth'
 import { SearchBar } from '../components/SearchBar'
 import { request } from '../services/apiClient'
 import { listBranches } from '../services/branchService'
-import { dedupeNotifications, unwrapNotifications } from '../services/notificationService'
+import {
+  dedupeNotifications,
+  subscribeSuperAdminNotificationEvents,
+  unwrapNotifications,
+} from '../services/notificationService'
 import {
   markNotificationsAsRead,
   mergeNotificationsWithStoredState,
@@ -396,6 +400,10 @@ export function SuperAdminNotificationsPage() {
 
     return unsubscribe
   }, [])
+
+  useEffect(() => subscribeSuperAdminNotificationEvents(() => {
+    void loadAllNotifications()
+  }), [])
 
   useEffect(() => {
     if (!isLogoutConfirmOpen && !isMobileSidebarOpen) return undefined

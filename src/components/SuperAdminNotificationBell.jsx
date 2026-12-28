@@ -10,7 +10,12 @@ import {
 } from 'lucide-react'
 
 import { request } from '../services/apiClient'
-import { dedupeNotifications, getNotifications, unwrapNotifications } from '../services/notificationService'
+import {
+  dedupeNotifications,
+  getNotifications,
+  subscribeSuperAdminNotificationEvents,
+  unwrapNotifications,
+} from '../services/notificationService'
 
 function formatNotificationTime(createdAt) {
   const date = new Date(createdAt)
@@ -132,6 +137,10 @@ export function SuperAdminNotificationBell({
 
     return () => window.clearTimeout(timerId)
   }, [])
+
+  useEffect(() => subscribeSuperAdminNotificationEvents(() => {
+    void refreshNotifications()
+  }), [])
 
   useEffect(() => {
     const handleFocus = () => {
