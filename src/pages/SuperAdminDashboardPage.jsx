@@ -3397,7 +3397,7 @@ const filteredBranches = useMemo(() => {
                 )}
               </section>
             ) : activeSection === 'reports' ? (
-              new URLSearchParams(location.search).get('view') === 'lead-monthly' ? <SalesCrmReportPage /> : <BranchReportsAnalyticsPage
+              new URLSearchParams(location.search).get('view') === 'lead-monthly' ? <SalesCrmReportPage hideSendReport /> : <BranchReportsAnalyticsPage
                 students={allBranchStudents}
                 batchGroups={[{ batches: allBranchBatches }]}
                 branchId=""

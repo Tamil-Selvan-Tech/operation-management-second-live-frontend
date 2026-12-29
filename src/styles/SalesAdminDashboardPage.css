@@ -1292,8 +1292,8 @@
 .sales-crm-report-pagination strong { color: #526985; font-size: 10px; }
 
 .sales-crm-report-filter-grid.sales-crm-report-compact-filters {
-  grid-template-columns: minmax(150px, 1fr) minmax(140px, 1fr) minmax(150px, 1fr) minmax(140px, 1fr) auto;
-  max-width: 1000px;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, 1fr) auto;
+  width: 100%;
   align-items: end;
 }
 .sales-crm-report-filter-grid.sales-crm-report-compact-filters > label,
@@ -1302,10 +1302,17 @@
   min-width: 0;
   max-width: 100%;
 }
-.sales-crm-report-compact-filters .sales-crm-report-filter-actions { align-self: end; }
+.sales-crm-report-filter-grid.sales-crm-report-compact-filters .sales-crm-report-select-trigger,
+.sales-crm-report-compact-filters .sales-crm-report-filter-actions button {
+  min-height: 40px;
+}
+.sales-crm-report-compact-filters .sales-crm-report-filter-actions {
+  align-self: end;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
 @media (max-width: 1180px) {
   .sales-crm-report-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sales-crm-report-filter-grid.sales-crm-report-compact-filters { grid-template-columns: minmax(140px, 1fr) minmax(130px, 1fr) minmax(140px, 1fr) minmax(130px, 1fr) auto; }
   .sales-crm-report-advanced-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sales-crm-report-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

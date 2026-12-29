@@ -108,7 +108,7 @@ function MetricCard({ icon: Icon, label, value, helper, accent, percent = false,
     <span className="sales-crm-report-metric-link">View details <ArrowUpRight size={13} strokeWidth={2.2} aria-hidden="true" /></span>
   </button>
 }
-export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = false, branchId = "", branchName = "", branchAdminId = "", branchAdminName = "Branch Admin", salesAdminId = "" }) {
+export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = false, hideSendReport = false, branchId = "", branchName = "", branchAdminId = "", branchAdminName = "Branch Admin", salesAdminId = "" }) {
   const [report, setReport] = useState(null)
   const [draftFilters, setDraftFilters] = useState(defaultFilters)
   const [appliedFilters, setAppliedFilters] = useState(defaultFilters)
@@ -138,6 +138,9 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   const [reportBranches, setReportBranches] = useState([])
   const [reportSalesAdmins, setReportSalesAdmins] = useState([])
   const reportAssigneeOptions = [...(branchAdminId ? [{ userId: branchAdminId, id: `branch-admin-${branchAdminId}`, name: `${branchAdminName || "Branch Admin"} (Branch Admin)` }] : []), ...reportSalesAdmins]
+  const visibleReportSalesAdmins = draftFilters.branchId
+    ? reportSalesAdmins.filter((admin) => (admin.branchIds || []).some((assignedBranchId) => String(assignedBranchId) === String(draftFilters.branchId)))
+    : reportSalesAdmins
   const [readOnly, setReadOnly] = useState(() => readOnlySalesAdmin || String(loadSession()?.user?.status || '').toUpperCase() === 'INACTIVE' || loadSession()?.user?.active === false)
 
   const effectiveAppliedFilters = { ...(branchScoped ? { ...appliedFilters, branchId } : appliedFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
@@ -146,6 +149,9 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   const filtersChanged = Object.keys(defaultDraftFilters).some((key) => String(draftFilters[key] || '') !== String(defaultDraftFilters[key] || ''))
   const reportQueryParams = new URLSearchParams({ month: String(Number(effectiveAppliedFilters.month)), year: String(Number(effectiveAppliedFilters.year)) })
   if (effectiveAppliedFilters.branchId) reportQueryParams.set('branchId', effectiveAppliedFilters.branchId)
+  if (effectiveAppliedFilters.assignedToId) reportQueryParams.set('assignedToId', effectiveAppliedFilters.assignedToId)
+  if (effectiveAppliedFilters.stage) reportQueryParams.set('stage', effectiveAppliedFilters.stage)
+  if (effectiveAppliedFilters.status) reportQueryParams.set('status', effectiveAppliedFilters.status)
   const reportQuery = reportQueryParams.toString()
   const effectiveDownloadFilters = { ...(branchScoped ? { ...reportDownloadFilters, branchId } : reportDownloadFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
   const blockInactiveAction = () => {
@@ -195,6 +201,23 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   }, [branchScoped, branchId])
 
   useEffect(() => {
+    if (branchScoped) return undefined
+    let active = true
+    request('/leads/options?view=monthly').then((response) => {
+      if (!active) return
+      const options = response?.data || {}
+      setReportSalesAdmins((Array.isArray(options.assignees) ? options.assignees : []).map((admin) => ({
+        userId: admin.id,
+        name: admin.fullName,
+        branchIds: admin.branchIds || [],
+      })))
+    }).catch((reason) => {
+      if (active) setFilterError(reason?.message || 'Unable to load Sales Admin options')
+    })
+    return () => { active = false }
+  }, [branchScoped])
+
+  useEffect(() => {
     if (!branchScoped || !branchId) return
     setDraftFilters((current) => ({ ...current, branchId }))
     setAppliedFilters((current) => ({ ...current, branchId }))
@@ -230,7 +253,13 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   }
 
   const updateSalesAdminBranch = (value) => {
-    setDraftFilters((current) => ({ ...current, branchId: value }))
+    setDraftFilters((current) => {
+      const nextAssignee = reportSalesAdmins.some((admin) => String(admin.userId) === String(current.assignedToId)
+        && (!value || (admin.branchIds || []).some((assignedBranchId) => String(assignedBranchId) === String(value))))
+        ? current.assignedToId
+        : ''
+      return { ...current, branchId: value, assignedToId: nextAssignee }
+    })
     setFilterError('')
     setError('')
     setSearch('')
@@ -421,7 +450,7 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     { key: 'activeLeads', label: 'Active Leads', icon: CircleDot, accent: 'purple', helper: 'Still in sales pipeline' },
     { key: 'hotLeads', label: 'HOT Leads', icon: Flame, accent: 'orange', helper: 'Currently in HOT stage' },
     { key: 'missingLeads', label: 'Missing Leads', icon: AlertCircle, accent: 'red', helper: 'Open leads without a next follow-up date' },
-    { key: 'overdueFollowUps', label: 'Next Follow-ups', icon: Clock3, accent: 'amber', helper: 'Scheduled during selected month' },
+    { key: 'overdueFollowUps', label: 'Open Follow-ups', icon: Clock3, accent: 'amber', helper: 'Scheduled during selected month' },
     { key: 'pendingFollowUps', label: 'Pending Follow-ups', icon: AlertCircle, accent: 'red', helper: 'Incomplete scheduled follow-ups' },
   ]
 
@@ -457,7 +486,7 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     <div className="sales-crm-report-period-actions"><button type="button" className="sales-crm-report-period-cancel" onClick={() => setPeriodPickerOpen(false)}>Cancel</button><button type="button" className="sales-crm-report-period-apply" onClick={applyReportPeriod}>Apply period</button></div>
   </div> : null}
 </div>
-        {!branchScoped ? <button type="button" className="sales-crm-report-send-button" onClick={openSendReport} disabled={downloading} aria-label="Open send report"><FileSpreadsheet size={16} />Send Report</button> : null}
+        {!branchScoped && !hideSendReport ? <button type="button" className="sales-crm-report-send-button" onClick={openSendReport} disabled={downloading} aria-label="Open send report"><FileSpreadsheet size={16} />Send Report</button> : null}
         <button type="button" className="sales-crm-report-download-button" onClick={openDownloadReport} disabled={downloading} aria-label="Open download report"><FileSpreadsheet size={16} />Download Report</button>
         <button type="button" className="sales-crm-report-icon-button" onClick={refreshReport} disabled={loading || downloading} aria-label="Refresh report" title="Refresh report"><RefreshCw size={17} className={loading ? 'is-spinning' : ''} /></button>
       </div>
@@ -481,7 +510,10 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
       <div className="sales-crm-report-filter-heading"><div><span className="sales-crm-report-filter-icon"><FileSpreadsheet size={18} /></span><div><h2>Report filters</h2><p>Choose the report scope and optional stage or status filters.</p></div></div><span className="sales-crm-report-scope-pill">{scopeLabel(appliedFilters.scope)}</span></div>
             <div className="sales-crm-report-filter-grid sales-crm-report-compact-filters">
         <label>Report Type<ReportDownloadSelect value={draftFilters.scope} ariaLabel="Report Type" options={[{ value: 'all', label: 'ALL LEADS' }, { value: 'admissions', label: 'ADMISSION STUDENTS' }]} onChange={(value) => updateDraft('scope', value)} /></label>
-        {branchScoped ? <label>Sales Admin<ReportDownloadSelect value={draftFilters.assignedToId} ariaLabel="Sales Admin" options={[{ value: '', label: 'All Sales Admins' }, ...reportAssigneeOptions.map((admin) => ({ value: admin.userId, label: admin.name || admin.id }))]} onChange={updateBranchSalesAdmin} /></label> : <label>Branch<ReportDownloadSelect value={draftFilters.branchId} ariaLabel="Branch" options={[{ value: '', label: 'All assigned branches' }, ...reportBranches.map((branch) => ({ value: branch.id, label: branch.branchName || branch.branchId }))]} onChange={updateSalesAdminBranch} /></label>}
+        {branchScoped ? <label>Sales Admin<ReportDownloadSelect value={draftFilters.assignedToId} ariaLabel="Sales Admin" options={[{ value: '', label: 'All Sales Admin' }, ...reportAssigneeOptions.map((admin) => ({ value: admin.userId, label: admin.name || admin.id }))]} onChange={updateBranchSalesAdmin} /></label> : <>
+          <label>Branch<ReportDownloadSelect value={draftFilters.branchId} ariaLabel="Branch" options={[{ value: '', label: 'All Branches' }, ...reportBranches.map((branch) => ({ value: branch.id, label: branch.branchName || branch.branchId }))]} onChange={updateSalesAdminBranch} /></label>
+          <label>Sales Admin<ReportDownloadSelect value={draftFilters.assignedToId} ariaLabel="Sales Admin" options={[{ value: '', label: 'All Sales Admin' }, ...visibleReportSalesAdmins.map((admin) => ({ value: admin.userId, label: admin.name || admin.userId }))]} onChange={updateBranchSalesAdmin} /></label>
+        </>}
         <label>Stage<ReportDownloadSelect value={draftFilters.stage} ariaLabel="Stage" options={[{ value: '', label: 'All stages' }, ...STAGES.map(([key, label]) => ({ value: key, label }))]} onChange={(value) => applyStageStatusFilter('stage', value)} /></label>
         <label>Status<ReportDownloadSelect value={draftFilters.status} ariaLabel="Status" options={STATUSES.map(([value, label]) => ({ value, label }))} onChange={(value) => applyStageStatusFilter('status', value)} /></label>
         <div className="sales-crm-report-filter-actions"><button type="button" className="sales-crm-report-reset-button" onClick={resetFilters}>Reset</button><button type="button" className="sales-crm-report-apply-button" onClick={applyFilters}>Apply filters</button></div>
