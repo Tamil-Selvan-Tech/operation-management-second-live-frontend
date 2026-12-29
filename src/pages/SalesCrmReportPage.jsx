@@ -122,7 +122,13 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   const [reportDownloadFilters, setReportDownloadFilters] = useState({ ...defaultExportFilters })
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(1)
-  useSuperAdminModuleRefresh(readOnlySalesAdmin || branchScoped ? [] : [SUPER_ADMIN_MODULE_EVENTS.REPORT_GENERATION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.REPORT_DOWNLOAD_UPDATED], () => setReloadKey((value) => value + 1), { reconnect: !(readOnlySalesAdmin || branchScoped) })
+  useSuperAdminModuleRefresh(readOnlySalesAdmin || branchScoped ? [] : [
+    SUPER_ADMIN_MODULE_EVENTS.REPORT_GENERATION_UPDATED,
+    SUPER_ADMIN_MODULE_EVENTS.REPORT_DOWNLOAD_UPDATED,
+    SUPER_ADMIN_MODULE_EVENTS.LEAD_UPDATED,
+    SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED,
+    SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED,
+  ], () => setReloadKey((value) => value + 1), { reconnect: !(readOnlySalesAdmin || branchScoped) })
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false)
   const [periodDraft, setPeriodDraft] = useState({ month: defaultFilters.month, year: defaultFilters.year })
   const periodPickerRef = useRef(null)
@@ -138,7 +144,9 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   const effectiveDraftFilters = { ...(branchScoped ? { ...draftFilters, branchId } : draftFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
   const defaultDraftFilters = branchScoped ? { ...defaultFilters, branchId } : defaultFilters
   const filtersChanged = Object.keys(defaultDraftFilters).some((key) => String(draftFilters[key] || '') !== String(defaultDraftFilters[key] || ''))
-  const reportQuery = new URLSearchParams({ month: String(Number(effectiveAppliedFilters.month)), year: String(Number(effectiveAppliedFilters.year)) }).toString()
+  const reportQueryParams = new URLSearchParams({ month: String(Number(effectiveAppliedFilters.month)), year: String(Number(effectiveAppliedFilters.year)) })
+  if (effectiveAppliedFilters.branchId) reportQueryParams.set('branchId', effectiveAppliedFilters.branchId)
+  const reportQuery = reportQueryParams.toString()
   const effectiveDownloadFilters = { ...(branchScoped ? { ...reportDownloadFilters, branchId } : reportDownloadFilters), ...(salesAdminId ? { assignedToId: salesAdminId } : {}) }
   const blockInactiveAction = () => {
     if (!readOnly) return false
