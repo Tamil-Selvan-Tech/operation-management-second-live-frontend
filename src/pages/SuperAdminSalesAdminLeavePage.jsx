@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 
 const PAGE_SIZE = 5
 const dateLabel = (value) => { const [year, month, day] = String(value || '').slice(0, 10).split('-'); return year && month && day ? `${day}-${month}-${year}` : '-' }
@@ -20,6 +22,11 @@ export default function SuperAdminSalesAdminLeavePage() {
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  useSuperAdminModuleRefresh([SUPER_ADMIN_MODULE_EVENTS.SALES_ADMIN_LEAVE_UPDATED], async () => {
+    const response = await request('/super-admin/sales-admin-leave-requests')
+    setRows(response?.data?.requests || response?.requests || [])
+    setBranchOptions(response?.data?.branches || response?.branches || [])
+  })
 
   useEffect(() => {
     let active = true

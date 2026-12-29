@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowUpRight, BarChart3, CheckCheck, ChevronDown, CircleDot, Clock3, FileSpreadsheet, Flame, RefreshCw, Search, Users, X } from 'lucide-react'
 import { request, requestBlob } from '../services/apiClient'
 import { loadSession } from '../lib/session'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { listReportBranches } from '../services/reportService'
 import { SalesCrmReportSubmissionModal } from '../components/SalesCrmReportSubmissionModal'
 
@@ -120,6 +122,7 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
   const [reportDownloadFilters, setReportDownloadFilters] = useState({ ...defaultExportFilters })
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(1)
+  useSuperAdminModuleRefresh(readOnlySalesAdmin || branchScoped ? [] : [SUPER_ADMIN_MODULE_EVENTS.REPORT_GENERATION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.REPORT_DOWNLOAD_UPDATED], () => setReloadKey((value) => value + 1), { reconnect: !(readOnlySalesAdmin || branchScoped) })
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false)
   const [periodDraft, setPeriodDraft] = useState({ month: defaultFilters.month, year: defaultFilters.year })
   const periodPickerRef = useRef(null)

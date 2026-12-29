@@ -74,7 +74,7 @@ import { loadBranchPaymentHistoryEntries } from '../lib/branchPaymentHistoryStor
 import { buildModernPaymentReceiptHtml } from '../components/payments/RecordPayment'
 import '../styles/SuperAdminDashboardPage.css'
 import { useSocket } from '../realtime/socketContext'
-import { SUPER_ADMIN_CONNECTION_READY_EVENT, SUPER_ADMIN_DASHBOARD_EVENTS } from '../realtime/dashboardEvents'
+import { SUPER_ADMIN_CONNECTION_READY_EVENT, SUPER_ADMIN_DASHBOARD_EVENTS, SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 
 function normalizeSuperAdminMatch(value) {
   return String(value || '').trim().toLowerCase()
@@ -1059,6 +1059,35 @@ export function SuperAdminDashboardPage() {
       unsubscribeReady?.()
     }
   }, [loadBranches, subscribeEvent])
+
+  useEffect(() => {
+    let timerId = null
+    const refreshModuleData = () => {
+      if (timerId) window.clearTimeout(timerId)
+      timerId = window.setTimeout(() => {
+        timerId = null
+        setGlobalStudentRefreshKey((current) => current + 1)
+        setGlobalManagementRefreshKey((current) => current + 1)
+      }, 50)
+    }
+    const eventNames = [
+      SUPER_ADMIN_MODULE_EVENTS.STUDENT_UPDATED,
+      SUPER_ADMIN_MODULE_EVENTS.STUDENT_COMPLETED,
+      SUPER_ADMIN_MODULE_EVENTS.PAYMENT_CREATED,
+      SUPER_ADMIN_MODULE_EVENTS.PAYMENT_UPDATED,
+      SUPER_ADMIN_MODULE_EVENTS.INSTALLMENT_UPDATED,
+      SUPER_ADMIN_MODULE_EVENTS.LEAD_UPDATED,
+      SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED,
+      SUPER_ADMIN_MODULE_EVENTS.FACULTY_UPDATED,
+      SUPER_ADMIN_MODULE_EVENTS.COURSE_UPDATED,
+      SUPER_ADMIN_MODULE_EVENTS.COURSE_ASSIGNED,
+    ]
+    const unsubscribe = eventNames.map((eventName) => subscribeEvent(eventName, refreshModuleData))
+    return () => {
+      if (timerId) window.clearTimeout(timerId)
+      unsubscribe.forEach((remove) => remove?.())
+    }
+  }, [subscribeEvent])
 
   useEffect(() => {
     const view = new URLSearchParams(location.search).get('view')
