@@ -66,6 +66,8 @@ import { CourseExcelUpload } from '../components/CourseExcelUpload'
 import { CourseExcelExport } from '../components/CourseExcelExport'
 import { useCourseCalculations } from '../lib/useCourseCalculations'
 import { useAuth } from '../auth/useAuth'
+import { useSocket } from '../realtime/socketContext'
+import { BRANCH_ADMIN_CONNECTION_READY_EVENT, BRANCH_ADMIN_DASHBOARD_EVENTS } from '../realtime/dashboardEvents'
 import { clearPersistedSuperAdminEmbeddedView } from '../lib/superAdminEmbeddedView'
 import { Button } from '../components/Button'
 import { BranchAdminAttendanceFlow } from '../components/BranchAdminAttendanceFlow'
@@ -4385,6 +4387,7 @@ export function BranchDashboardPage({ embeddedMode = false, branchData = null, i
   const navigate = useNavigate()
   const routeParams = useParams()
   const { isAuthenticated, role, signOut, user, session } = useAuth()
+  const { subscribeEvent } = useSocket()
   const branchViewParams = new URLSearchParams(location.search)
   const branchViewStudentId = embeddedMode ? String(branchViewParams.get('student') || '') : ''
   const isStudentCalendarRoute = /\/branch-dashboard\/students\/[^/]+\/calendar\/?$/.test(location.pathname)
@@ -5753,6 +5756,19 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     }
   }, [branchData?.branchId, branchData?.id, branchProfile?.branchId, branchProfile?.id, embeddedMode, loadBranchNotifications, user?.email, user?.id])
 
+  useEffect(() => {
+    const refresh = () => { void loadBranchNotifications({ force: true }) }
+    const unsubscribeReady = subscribeEvent(BRANCH_ADMIN_CONNECTION_READY_EVENT, refresh)
+    const unsubscribeCreated = subscribeEvent('notification.created', refresh)
+    const unsubscribeUpdated = subscribeEvent('notification.updated', refresh)
+    const unsubscribeRead = subscribeEvent('notification.read', refresh)
+    return () => {
+      unsubscribeReady?.()
+      unsubscribeCreated?.()
+      unsubscribeUpdated?.()
+      unsubscribeRead?.()
+    }
+  }, [loadBranchNotifications, subscribeEvent])
   // The branch dashboard and notifications page share this component. When
   // navigation changes only the section, the component is not remounted, so
   // fetch the latest report/login/edit notifications whenever Notifications
@@ -8498,6 +8514,35 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     }
   }, [activeSection, admissionOnlyMode, branchStudentScope, branchStudentScopeKey])
 
+  useEffect(() => {
+    const refreshBranchDashboardData = (payload = {}) => {
+      const currentBranchId = String(
+        branchProfile?.id || branchProfile?.branchId || branchData?.id || branchData?.branchId || '',
+      ).trim()
+      if (payload?.branchId && currentBranchId && String(payload.branchId) !== currentBranchId) return
+
+      void Promise.allSettled([
+        reloadBranchStudents(),
+        loadBranchCourses(),
+        loadBranchNotifications({ force: true }),
+      ])
+    }
+
+    const unsubscribe = subscribeEvent(
+      BRANCH_ADMIN_DASHBOARD_EVENTS.INVALIDATED,
+      refreshBranchDashboardData,
+    )
+    return () => unsubscribe?.()
+  }, [
+    branchData?.branchId,
+    branchData?.id,
+    branchProfile?.branchId,
+    branchProfile?.id,
+    loadBranchCourses,
+    loadBranchNotifications,
+    reloadBranchStudents,
+    subscribeEvent,
+  ])
   const refreshBranchDashboard = useCallback(async () => {
     if (isDashboardRefreshing) return
 
