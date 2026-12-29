@@ -27,7 +27,7 @@ export default function AcademicTestReportPage({ embedded = false, selectedBatch
   const [batches, setBatches] = useState([]); const [batchSearch, setBatchSearch] = useState(''); const [batchPage, setBatchPage] = useState(1); const [report, setReport] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [success, setSuccess] = useState(''); const [sendOpen, setSendOpen] = useState(false); const [sendBatchId, setSendBatchId] = useState(''); const [sendTests, setSendTests] = useState([]); const [selectedSendTests, setSelectedSendTests] = useState([]); const [sendLoading, setSendLoading] = useState(false); const [sendMessage, setSendMessage] = useState('')
   const fixedBatchId = String(selectedBatchId || '').trim()
   const loadBatches = async () => { try { setLoading(true); setBatches(await listAcademicReportBatches()) } catch (err) { setError(err.message || 'Unable to load report batches.') } finally { setLoading(false) } }
-  useFacultyRealtimeRefresh([FACULTY_REALTIME_EVENTS.EXAM_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_RESULT_UPDATED], loadBatches)
+  useFacultyRealtimeRefresh([FACULTY_REALTIME_EVENTS.EXAM_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_RESULT_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_SUBMISSION_UPDATED], loadBatches)
   useEffect(() => {
     if (!fixedBatchId) { loadBatches(); return undefined }
     let active = true

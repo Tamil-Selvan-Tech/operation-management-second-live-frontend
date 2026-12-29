@@ -20,7 +20,7 @@ export function FacultyStudentExamReportPage({ embedded = false }) {
   const [error, setError] = useState('')
   const [studentPage, setStudentPage] = useState(1)
   const loadReport = () => getFacultyStudentExamReport(moduleId, batchId).then(setReport).catch((e) => setError(e.message)).finally(() => setLoading(false))
-  useFacultyRealtimeRefresh([FACULTY_REALTIME_EVENTS.EXAM_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_RESULT_UPDATED], loadReport)
+  useFacultyRealtimeRefresh([FACULTY_REALTIME_EVENTS.EXAM_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_RESULT_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_SUBMISSION_UPDATED], loadReport)
 
   useEffect(() => {
     void loadReport()

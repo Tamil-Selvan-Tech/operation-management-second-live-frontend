@@ -6,6 +6,7 @@ export const FACULTY_REALTIME_EVENTS = Object.freeze({
   SKILL_UPDATED: 'faculty.skill.updated',
   EXAM_UPDATED: 'faculty.exam.updated',
   EXAM_RESULT_UPDATED: 'faculty.exam.result.updated',
+  EXAM_SUBMISSION_UPDATED: 'faculty.exam.submission.updated',
   LEAVE_UPDATED: 'faculty.leave.updated',
   CALENDAR_UPDATED: 'faculty.calendar.updated',
   PROFILE_UPDATED: 'faculty.profile.updated',
