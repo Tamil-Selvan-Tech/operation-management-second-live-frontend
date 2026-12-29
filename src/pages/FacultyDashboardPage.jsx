@@ -80,6 +80,8 @@ import { StudentCalendarPage } from './StudentCalendarPage'
 import '../styles/BranchStudentAttendance.css'
 import { useAuth } from '../auth/useAuth'
 import { loadFacultyRegistry } from '../lib/facultyAuth'
+import { useFacultyRealtimeRefresh } from '../realtime/useFacultyRealtimeRefresh'
+import { FACULTY_REALTIME_EVENTS } from '../realtime/facultyEvents'
 import { BRANCH_STUDENTS_KEY, listBranchStudentsByLifecycle } from '../lib/branchStudentStore'
 import {
   loadNotifications as loadStoredNotifications,
@@ -2495,6 +2497,26 @@ function getBatchClockWindow(batch = {}) {
 
 export function FacultyDashboardPage() {
   const { user, signOut } = useAuth()
+  useFacultyRealtimeRefresh([
+    FACULTY_REALTIME_EVENTS.DASHBOARD_UPDATED,
+    FACULTY_REALTIME_EVENTS.COURSE_UPDATED,
+    FACULTY_REALTIME_EVENTS.BATCH_UPDATED,
+    FACULTY_REALTIME_EVENTS.STUDENT_UPDATED,
+    FACULTY_REALTIME_EVENTS.SKILL_UPDATED,
+    FACULTY_REALTIME_EVENTS.EXAM_UPDATED,
+    FACULTY_REALTIME_EVENTS.EXAM_RESULT_UPDATED,
+    FACULTY_REALTIME_EVENTS.LEAVE_UPDATED,
+    FACULTY_REALTIME_EVENTS.PROFILE_UPDATED,
+    'notification.created',
+    'notification.updated',
+    'notification.read',
+  ], (eventName) => {
+    if (eventName === 'notification.created' || eventName === 'notification.updated' || eventName === 'notification.read') {
+      window.dispatchEvent(new CustomEvent('cispro:faculty-notifications-refresh'))
+      return
+    }
+    window.dispatchEvent(new CustomEvent('cispro:faculty-dashboard-refresh'))
+  })
   const location = useLocation()
   const navigate = useNavigate()
   const studentCalendarId = location.pathname.match(/\/dashboard\/faculty\/my-batches\/students\/([^/]+)\/calendar\/?$/)?.[1] || ''
@@ -2773,12 +2795,15 @@ export function FacultyDashboardPage() {
       }
     }
 
+    const refreshFromSocket = () => { void loadNotifications() }
     loadNotifications()
+    window.addEventListener('cispro:faculty-notifications-refresh', refreshFromSocket)
     const intervalId = window.setInterval(loadNotifications, 15000)
 
     return () => {
       isMounted = false
       window.clearInterval(intervalId)
+      window.removeEventListener('cispro:faculty-notifications-refresh', refreshFromSocket)
     }
   }, [])
 
@@ -2871,9 +2896,12 @@ export function FacultyDashboardPage() {
     }
 
     loadFacultySummary()
+    const refreshFromSocket = () => { void loadFacultySummary() }
+    window.addEventListener('cispro:faculty-dashboard-refresh', refreshFromSocket)
 
     return () => {
       isMounted = false
+      window.removeEventListener('cispro:faculty-dashboard-refresh', refreshFromSocket)
     }
   }, [])
 
@@ -2991,11 +3019,13 @@ export function FacultyDashboardPage() {
     const syncStudents = () => void loadCourseData()
     window.addEventListener('cispro:students-changed', syncStudents)
     window.addEventListener('cispro:branch-students-changed', syncStudents)
+    window.addEventListener('cispro:faculty-dashboard-refresh', syncStudents)
 
     return () => {
       isMounted = false
       window.removeEventListener('cispro:students-changed', syncStudents)
       window.removeEventListener('cispro:branch-students-changed', syncStudents)
+      window.removeEventListener('cispro:faculty-dashboard-refresh', syncStudents)
     }
   }, [user?.email, user?.id, user?.role, user?.userCode, user?.userId, userRole])
 
@@ -3826,6 +3856,17 @@ export function FacultyDashboardPage() {
       const normalizedBatchId = String(entry?.batchId || entry?.batchEntryId || entry?.id || '').trim().toLowerCase()
       const normalizedCourseId = String(entry?.courseId || '').trim().toLowerCase()
       const normalizedFacultyId = String(entry?.facultyId || facultyId || '').trim().toLowerCase()
+      // Use the database-backed summary count first. The student list is
+      // refreshed separately and can be temporarily incomplete during a
+      // realtime update, which used to make the visible count stale.
+      const summaryCount = (Array.isArray(summary?.batchCounts) ? summary.batchCounts : []).find((item) => {
+        const itemBatchId = String(item?.batchId || item?.batchEntryId || item?.id || '').trim().toLowerCase()
+        const itemCourseId = String(item?.courseId || '').trim().toLowerCase()
+        return itemBatchId === normalizedBatchId && (!normalizedCourseId || !itemCourseId || itemCourseId === normalizedCourseId)
+      })
+      if (summaryCount && Number.isFinite(Number(summaryCount.studentCount))) {
+        return Number(summaryCount.studentCount)
+      }
       const reportProgress = facultyAcademicBatchProgress.get(normalizedBatchId) ||
         facultyAcademicBatchProgress.get(normalizeWorkStudentId(getFacultyFlowBatchKey(entry)))
       if (reportProgress?.reportSent === true && Number(reportProgress?.total || 0) > 0 && Number(reportProgress?.completed || 0) >= Number(reportProgress.total)) {

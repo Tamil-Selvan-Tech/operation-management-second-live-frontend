@@ -4,6 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { getFacultyExamReports, listFacultyAssessments, listFacultyExamBatches, listFacultyExamCourses, listFacultyExamModules, listFacultyTests, sendFacultyReport } from '../services/examService'
 import '../styles/FacultyExamReports.css'
 import FacultyAssessmentReportsPage from './FacultyAssessmentReportsPage'
+import { useFacultyRealtimeRefresh } from '../realtime/useFacultyRealtimeRefresh'
+import { FACULTY_REALTIME_EVENTS } from '../realtime/facultyEvents'
 
 export function ReportsTabs({ active, navigate, onSend, showSend = true }) {
   return <><div className="faculty-reports-tabs"><button type="button" className={active === 'tests' ? 'is-active' : ''} onClick={() => navigate('/dashboard/faculty/exams/reports')}>Test Reports</button><button type="button" className={active === 'assessments' ? 'is-active' : ''} onClick={() => navigate('/dashboard/faculty/exams/reports?tab=assessments')}>Assessment Reports</button>{showSend && <button type="button" className="exam-primary faculty-report-send-button" onClick={onSend}><Send size={15} /> Send Report</button>}</div><div className="exam-cycle-notice"><strong>Current syllabus-test cycle</strong><span>After a report is sent, completed students move to the archived cycle. New students and new tests appear in the next cycle.</span></div></>
@@ -33,10 +35,12 @@ export function FacultyExamReportsPage({ embedded = false, selectedCourseId = ''
   const assessmentTab = new URLSearchParams(location.search).get('tab') === 'assessments'
   const [courses, setCourses] = useState([]); const [modules, setModules] = useState([]); const [batches, setBatches] = useState([]); const [reports, setReports] = useState([]); const [facultyTests, setFacultyTests] = useState([]); const [facultyAssessments, setFacultyAssessments] = useState([])
   const [courseId, setCourseId] = useState(selectedCourseId); const [moduleId, setModuleId] = useState(''); const [batchId, setBatchId] = useState(selectedBatchId); const [search, setSearch] = useState(''); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [shareOpen, setShareOpen] = useState(false); const [shareMessage, setShareMessage] = useState('')
+  const reloadReports = () => getFacultyExamReports({ courseId, moduleId, batchId }).then(setReports).catch((e) => setError(e.message)).finally(() => setLoading(false))
+  useFacultyRealtimeRefresh([FACULTY_REALTIME_EVENTS.EXAM_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_RESULT_UPDATED], reloadReports)
   useEffect(() => { listFacultyExamCourses().then(setCourses).catch((e) => setError(e.message)) }, [])
   useEffect(() => { if (!shareOpen) return; Promise.all([listFacultyTests(), listFacultyAssessments()]).then(([testItems, assessmentItems]) => { setFacultyTests(testItems); setFacultyAssessments(assessmentItems) }).catch((e) => setError(e.message)) }, [shareOpen])
   useEffect(() => { if (!courseId) return; Promise.all([listFacultyExamModules(courseId), listFacultyExamBatches(courseId)]).then(([moduleItems, batchItems]) => { setModules(moduleItems); setBatches(batchItems) }).catch((e) => setError(e.message)) }, [courseId])
-  useEffect(() => { getFacultyExamReports({ courseId, moduleId, batchId }).then(setReports).catch((e) => setError(e.message)).finally(() => setLoading(false)) }, [courseId, moduleId, batchId])
+  useEffect(() => { void reloadReports() }, [courseId, moduleId, batchId])
   const visibleReports = useMemo(() => { const query = search.trim().toLowerCase(); if (!query) return reports; return reports.filter((row) => [row.module?.title, row.batch?.name, row.batch?.batchId].some((value) => String(value || '').toLowerCase().includes(query))) }, [reports, search])
   const reset = () => { setCourseId(''); setModuleId(''); setBatchId(''); setSearch('') }
   const handleCourseChange = (value) => { setCourseId(value); setModuleId(''); setBatchId(''); setModules([]); setBatches([]) }

@@ -22,7 +22,10 @@ export function SocketProvider({ children }) {
     readyPayload: null,
   })
 
-  const isSuperAdminSession = isAuthenticated && role === 'super-admin' && Boolean(session?.token)
+  const normalizedRole = String(role || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const isSuperAdminSession = isAuthenticated && normalizedRole === 'superadmin' && Boolean(session?.token)
+  const isFacultySession = isAuthenticated && normalizedRole === 'faculty' && Boolean(session?.token)
+  const isRealtimeSession = isSuperAdminSession || isFacultySession
 
   useEffect(() => subscribeSocketState((nextState) => {
     setConnection((current) => ({
@@ -45,30 +48,32 @@ export function SocketProvider({ children }) {
   }), [])
 
   useEffect(() => {
-    if (isSuperAdminSession) {
+    if (isRealtimeSession) {
       connectSuperAdminSocket(session.token)
     } else {
       disconnectSuperAdminSocket()
     }
-  }, [isSuperAdminSession, session?.token])
+  }, [isRealtimeSession, session?.token])
 
   useEffect(() => subscribeToSuperAdminTokenChanges(({ accessToken }) => {
-    if (!isSuperAdminSession) return
+    if (!isRealtimeSession) return
 
     if (accessToken) {
       updateSuperAdminSocketToken(accessToken)
     } else {
       disconnectSuperAdminSocket()
     }
-  }), [isSuperAdminSession])
+  }), [isRealtimeSession])
 
   useEffect(() => () => disconnectSuperAdminSocket(), [])
 
   const value = useMemo(() => ({
     ...connection,
     isSuperAdminSocket: isSuperAdminSession,
+    isFacultySocket: isFacultySession,
+    isRealtimeSocket: isRealtimeSession,
     subscribeEvent: subscribeSocketEvent,
-  }), [connection, isSuperAdminSession])
+  }), [connection, isSuperAdminSession, isFacultySession, isRealtimeSession])
 
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
 }
