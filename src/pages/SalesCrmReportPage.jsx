@@ -3,6 +3,7 @@ import { AlertCircle, ArrowUpRight, BarChart3, CheckCheck, ChevronDown, CircleDo
 import { request, requestBlob } from '../services/apiClient'
 import { loadSession } from '../lib/session'
 import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { useSalesAdminRealtimeRefresh } from '../realtime/useSalesAdminRealtimeRefresh'
 import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { listReportBranches } from '../services/reportService'
 import { SalesCrmReportSubmissionModal } from '../components/SalesCrmReportSubmissionModal'
@@ -129,6 +130,7 @@ export function SalesCrmReportPage({ readOnlySalesAdmin = false, branchScoped = 
     SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED,
     SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED,
   ], () => setReloadKey((value) => value + 1), { reconnect: !(readOnlySalesAdmin || branchScoped) })
+  useSalesAdminRealtimeRefresh([SUPER_ADMIN_MODULE_EVENTS.LEAD_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.REPORT_GENERATION_UPDATED], () => setReloadKey((value) => value + 1))
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false)
   const [periodDraft, setPeriodDraft] = useState({ month: defaultFilters.month, year: defaultFilters.year })
   const periodPickerRef = useRef(null)

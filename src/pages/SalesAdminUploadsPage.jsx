@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, CheckCircle2, Clock3, Eye, FileSpreadsheet, Flame, RefreshCw, XCircle } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { useSalesAdminRealtimeRefresh } from '../realtime/useSalesAdminRealtimeRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 
 const dateTime = (value) => value ? new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '-'
 const dateOnly = (value) => {
@@ -35,6 +37,7 @@ export function SalesAdminUploadsPage({ salesAdminId = '' } = {}) {
     finally { setLoading(false) }
   }, [search, salesAdminId])
   useEffect(() => { const timer = window.setTimeout(() => { void load() }, 0); return () => window.clearTimeout(timer) }, [load])
+  useSalesAdminRealtimeRefresh([SUPER_ADMIN_MODULE_EVENTS.LEAD_UPDATED, SUPER_ADMIN_MODULE_EVENTS.REPORT_GENERATION_UPDATED], load)
   useEffect(() => { const batchId = new URLSearchParams(location.search).get('batchId'); if (!batchId || !uploads.length) return; const target = uploads.find((upload) => String(upload.id) === batchId); if (target) setSelected(target) }, [location.search, uploads])
   const filtered = useMemo(() => uploads.filter((upload) => (!search.trim() || String(upload.fileName || '').toLowerCase().includes(search.trim().toLowerCase())) && (statusFilter === 'ALL' || normalizedStatus(upload.status) === statusFilter) && (uploaderFilter === 'ALL' || normalizedStatus(upload.uploadedByRole) === uploaderFilter)), [uploads, search, statusFilter, uploaderFilter])
   const pageCount = Math.max(1, Math.ceil(filtered.length / 5))

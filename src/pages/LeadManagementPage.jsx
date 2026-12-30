@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { request } from '../services/apiClient'
 import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { useSalesAdminRealtimeRefresh } from '../realtime/useSalesAdminRealtimeRefresh'
 import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { loadSession } from '../lib/session'
 import '../styles/LeadManagementPage.css'
@@ -76,6 +77,7 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
   const [exportConfirmOpen, setExportConfirmOpen] = useState(false)
   const [exportSuccessOpen, setExportSuccessOpen] = useState(false)
   useSuperAdminModuleRefresh(superAdminView ? [SUPER_ADMIN_MODULE_EVENTS.LEAD_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED] : [], () => setLeadRefreshKey((value) => value + 1), { reconnect: superAdminView })
+  useSalesAdminRealtimeRefresh([SUPER_ADMIN_MODULE_EVENTS.LEAD_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED], () => setLeadRefreshKey((value) => value + 1))
   const followUpFormRef = useRef(followUpForm)
   const followUpScheduleInitialized = useRef(false)
   const followUpDefaultSelectionApplied = useRef(false)

@@ -2,10 +2,12 @@ import { request } from './apiClient'
 import {
   subscribeSocketEvent,
   SUPER_ADMIN_CONNECTION_READY_EVENT,
+  SALES_ADMIN_CONNECTION_READY_EVENT,
 } from '../realtime/socketClient'
 
 const SUPER_ADMIN_NOTIFICATION_SOCKET_EVENTS = [
   SUPER_ADMIN_CONNECTION_READY_EVENT,
+  SALES_ADMIN_CONNECTION_READY_EVENT,
   'notification.created',
   'notification.updated',
   'notification.read',

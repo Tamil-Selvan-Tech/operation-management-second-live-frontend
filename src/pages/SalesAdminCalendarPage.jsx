@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { getSalesAdminCalendarSummary } from '../services/salesAdminCalendarService'
 import { englishHolidayName } from './BranchCalendarPage'
 import '../styles/SalesAdminCalendarPage.css'
+import { useSalesAdminRealtimeRefresh } from '../realtime/useSalesAdminRealtimeRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 
 const TYPES = { ATTENDANCE: 'Attendance', GOVERNMENT_HOLIDAY: 'Government Holiday', INSTITUTE_LEAVE: 'Institute Holiday', PERMISSION: 'Permission', HALF_DAY: 'Half Day Leave', FULL_DAY: 'Full Day Leave' }
 const pad = (value) => String(value).padStart(2, '0')
@@ -30,8 +32,9 @@ function CalendarSkeleton() {
 }
 
 export default function SalesAdminCalendarPage() {
-  const today = new Date(); const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1)); const [summary, setSummary] = useState({}); const [selected, setSelected] = useState(null); const [loading, setLoading] = useState(true); const [detailLoading, setDetailLoading] = useState(false); const [error, setError] = useState(''); const [filters, setFilters] = useState(() => new Set(Object.keys(TYPES))); const requestId = useRef(0)
-  useEffect(() => { const currentRequest = ++requestId.current; setLoading(true); setSelected(null); let active = true; getSalesAdminCalendarSummary(cursor.getFullYear(), cursor.getMonth() + 1).then((next) => { if (active && currentRequest === requestId.current) { setSummary(next); setError('') } }).catch((reason) => { if (active && currentRequest === requestId.current) setError(reason?.body?.message || reason?.message || 'Unable to load calendar.') }).finally(() => { if (active && currentRequest === requestId.current) setLoading(false) }); return () => { active = false } }, [cursor])
+  const today = new Date(); const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1)); const [summary, setSummary] = useState({}); const [selected, setSelected] = useState(null); const [loading, setLoading] = useState(true); const [detailLoading, setDetailLoading] = useState(false); const [error, setError] = useState(''); const [filters, setFilters] = useState(() => new Set(Object.keys(TYPES))); const [reloadKey, setReloadKey] = useState(0); const requestId = useRef(0)
+  useSalesAdminRealtimeRefresh([SUPER_ADMIN_MODULE_EVENTS.SALES_ADMIN_LEAVE_UPDATED, SUPER_ADMIN_MODULE_EVENTS.INSTITUTE_LEAVE_UPDATED], () => setReloadKey((value) => value + 1))
+  useEffect(() => { const currentRequest = ++requestId.current; setLoading(true); setSelected(null); let active = true; getSalesAdminCalendarSummary(cursor.getFullYear(), cursor.getMonth() + 1).then((next) => { if (active && currentRequest === requestId.current) { setSummary(next); setError('') } }).catch((reason) => { if (active && currentRequest === requestId.current) setError(reason?.body?.message || reason?.message || 'Unable to load calendar.') }).finally(() => { if (active && currentRequest === requestId.current) setLoading(false) }); return () => { active = false } }, [cursor, reloadKey])
   const days = useMemo(() => { const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1); const start = new Date(first); start.setDate(first.getDate() - first.getDay()); return Array.from({ length: 42 }, (_, index) => { const date = new Date(start); date.setDate(start.getDate() + index); return date }) }, [cursor])
   const shownEvents = (date) => eventsForDate(summary, keyOf(date)).filter((event) => filters.has(event.type) || (event.type === 'ATTENDANCE' && filters.has('ATTENDANCE')))
   useEffect(() => {

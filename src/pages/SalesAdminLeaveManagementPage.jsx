@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, CheckCircle2, Clock3, LoaderCircle, MoreVertical, X } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { useSalesAdminRealtimeRefresh } from '../realtime/useSalesAdminRealtimeRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import '../styles/SalesAdminLeaveManagementPage.css'
 
 const LEAVE_TYPES = [
@@ -28,8 +30,21 @@ export default function SalesAdminLeaveManagementPage() {
   const [editingId, setEditingId] = useState('')
   const [cancelItem, setCancelItem] = useState(null)
   const [openActionId, setOpenActionId] = useState('')
-  const loadRequests = useCallback(async () => { try { const response = await request('/sales-admin/leave-requests'); setRequests(unwrapRequests(response)); setError('') } catch (reason) { setError(reason?.body?.message || reason?.message || 'Unable to load leave requests.') } finally { setLoading(false) } }, [])
+  const requestSequence = useRef(0)
+  const loadRequests = useCallback(async () => {
+    const sequence = ++requestSequence.current
+    try {
+      const response = await request('/sales-admin/leave-requests')
+      if (sequence !== requestSequence.current) return
+      setRequests(unwrapRequests(response)); setError('')
+    } catch (reason) {
+      if (sequence === requestSequence.current) setError(reason?.body?.message || reason?.message || 'Unable to load leave requests.')
+    } finally {
+      if (sequence === requestSequence.current) setLoading(false)
+    }
+  }, [])
   useEffect(() => { const refreshId = window.setInterval(() => { void loadRequests() }, 30000); queueMicrotask(() => { void loadRequests() }); return () => window.clearInterval(refreshId) }, [loadRequests])
+  useSalesAdminRealtimeRefresh([SUPER_ADMIN_MODULE_EVENTS.SALES_ADMIN_LEAVE_UPDATED, SUPER_ADMIN_MODULE_EVENTS.INSTITUTE_LEAVE_UPDATED], loadRequests)
   useEffect(() => {
     document.body.classList.toggle('sales-admin-leave-saving', saving)
     if (!saving) return () => document.body.classList.remove('sales-admin-leave-saving')
