@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarClock, ChevronDown, Loader2, PhoneCall, RefreshCcw, Search, X } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { useSocket } from '../realtime/socketContext'
+import { BRANCH_ADMIN_DASHBOARD_EVENTS } from '../realtime/dashboardEvents'
 
 const OUTCOME_OPTIONS = [
   { value: 'DISCONTINUE', label: 'Student wants to discontinue' },
@@ -175,6 +177,7 @@ function statusClass(value) {
 }
 
 export function BranchDiscontinuationManagementPage() {
+  const { subscribeEvent } = useSocket()
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -207,6 +210,17 @@ export function BranchDiscontinuationManagementPage() {
   useEffect(() => {
     void loadRequests()
   }, [])
+  useEffect(() => {
+    const refreshRequests = () => { void loadRequests({ silent: true }) }
+    const unsubscribeCreated = subscribeEvent('notification.created', refreshRequests)
+    const unsubscribeUpdated = subscribeEvent('notification.updated', refreshRequests)
+    const unsubscribeDashboard = subscribeEvent(BRANCH_ADMIN_DASHBOARD_EVENTS.INVALIDATED, refreshRequests)
+    return () => {
+      unsubscribeCreated?.()
+      unsubscribeUpdated?.()
+      unsubscribeDashboard?.()
+    }
+  }, [subscribeEvent])
   useEffect(() => {
     const refreshRequests = () => { void loadRequests({ silent: true }) }
     window.addEventListener('cispro:branch-students-changed', refreshRequests)
