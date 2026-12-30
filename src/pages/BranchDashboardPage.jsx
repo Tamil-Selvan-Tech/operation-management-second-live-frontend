@@ -5023,6 +5023,7 @@ const BRANCH_PAYMENT_HISTORY_PER_PAGE = 5
   const [discontinuationFollowUpDate, setDiscontinuationFollowUpDate] = useState('')
   const [isDiscontinuationReviewSaving, setIsDiscontinuationReviewSaving] = useState(false)
   const [branchNotificationRecords, setBranchNotificationRecords] = useState([])
+  const [branchNotificationMeta, setBranchNotificationMeta] = useState({ unreadCount: 0, total: 0 })
   const [isBranchNotificationsLoading, setIsBranchNotificationsLoading] = useState(true)
   const [branchNotificationSearch, setBranchNotificationSearch] = useState('')
   const [branchNotificationDatePreset, setBranchNotificationDatePreset] = useState('all')
@@ -5132,6 +5133,7 @@ const BRANCH_PAYMENT_HISTORY_PER_PAGE = 5
   const notificationDropdownRef = useRef(null)
   const courseActionCloseTimer = useRef(null)
   const branchNotificationsRequestRef = useRef(null)
+  const branchNotificationsMutationVersionRef = useRef(0)
   const branchNotificationsRefreshTimerRef = useRef(null)
   const branchNotificationsLastLoadedAtRef = useRef(0)
   const branchNotificationsInitialScopeRef = useRef('')
@@ -5374,6 +5376,7 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
       }
 
       const requestPromise = (async () => {
+        const requestVersion = branchNotificationsMutationVersionRef.current
         // Keep already loaded notifications visible during a background refresh.
         // Showing the full-page skeleton on every refresh makes the page look
         // like it is loading from scratch even when we already have data.
@@ -5390,7 +5393,13 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
 
           const { data: responseData, meta: responseMeta } = unwrapNotifications(response)
           if (responseMeta?.roleAccess) setResolvedBranchRoleAccess(responseMeta.roleAccess)
-          setBranchNotificationRecords(responseData)
+          if (requestVersion === branchNotificationsMutationVersionRef.current) {
+            setBranchNotificationRecords(responseData)
+            setBranchNotificationMeta({
+              unreadCount: Number(responseMeta?.unreadCount ?? 0),
+              total: Number(responseMeta?.total ?? responseData.length ?? 0),
+            })
+          }
           void loadApprovedDiscontinuationRequests()
         } catch (error) {
           branchNotificationsLastLoadedAtRef.current = 0
@@ -6154,9 +6163,8 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
   )
   const normalizedBranchNotifications = useMemo(
     () => {
-      const seenCourseEditNotifications = new Set()
       const seenFacultyLoginNotifications = new Set()
-      const seenNotificationContent = new Set()
+      const seenNotificationIds = new Set()
       const importedCompletedStudentIds = new Set(
         branchStudents
           .filter((student) => isUploadedCompletedStudentReportRecord(student))
@@ -6265,34 +6273,14 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
           return true
         })
         .filter((notification) => {
-          const kind = String(notification.kind || '').trim()
-          const requestId = String(notification.requestId || '').trim()
-          const isCourseEditNotification = kind.startsWith('course-edit-') || kind.startsWith('branch-course-edit-')
-
-          if (!isCourseEditNotification || !requestId) return true
-
-          const notificationFamily =
-            kind === 'branch-course-edit-request'
-              ? 'course-edit-request'
-              : kind === 'branch-course-edit-updated'
-                ? 'course-edit-module-updated'
-                : kind
-          const dedupeKey = `${notificationFamily}:${requestId}`
-          if (seenCourseEditNotifications.has(dedupeKey)) return false
-          seenCourseEditNotifications.add(dedupeKey)
-          return true
-        })
-        .filter((notification) => {
-          // Older notification producers could create the same event more
-          // than once with different database ids. Keep the newest copy while
-          // preserving separate notifications when the content or target
-          // actually differs.
-          const dedupeKey = [
-            String(notification.title || '').trim().toLowerCase(),
-          ].join('|')
-          if (!dedupeKey.replace(/\|/g, '')) return true
-          if (seenNotificationContent.has(dedupeKey)) return false
-          seenNotificationContent.add(dedupeKey)
+          // The notification id is the database record identity. Do not
+          // collapse course-edit rows by title, kind or request marker: two
+          // different courses can legitimately have identical titles and
+          // messages, and both records must remain visible.
+          const notificationId = String(notification.id || '').trim()
+          if (!notificationId) return true
+          if (seenNotificationIds.has(notificationId)) return false
+          seenNotificationIds.add(notificationId)
           return true
         })
         .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime())
@@ -6409,12 +6397,16 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
 
   const branchNotificationItems = normalizedBranchNotifications
   const branchUnreadNotificationCount = useMemo(
-    () => normalizedBranchNotifications.filter((item) => item.unread && !item.dropdownViewed).length,
-    [normalizedBranchNotifications],
+    () => Number.isFinite(branchNotificationMeta.unreadCount)
+      ? branchNotificationMeta.unreadCount
+      : normalizedBranchNotifications.filter((item) => item.unread && !item.dropdownViewed).length,
+    [branchNotificationMeta.unreadCount, normalizedBranchNotifications],
   )
   const branchPageUnreadNotificationCount = useMemo(
-    () => normalizedBranchNotifications.filter((item) => item.unread).length,
-    [normalizedBranchNotifications],
+    () => Number.isFinite(branchNotificationMeta.unreadCount)
+      ? branchNotificationMeta.unreadCount
+      : normalizedBranchNotifications.filter((item) => item.unread).length,
+    [branchNotificationMeta.unreadCount, normalizedBranchNotifications],
   )
   const unreadDiscontinuationNotificationCount = useMemo(
     () => normalizedBranchNotifications.filter(
@@ -6431,10 +6423,12 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
       .filter(Boolean)
     if (!unreadIds.length) return undefined
 
+    branchNotificationsMutationVersionRef.current += 1
     void request('/notifications/mark-read', {
       method: 'PATCH',
       body: JSON.stringify({ notificationIds: unreadIds }),
-    }).then(() => {
+    }).then((response) => {
+      setBranchNotificationMeta((current) => ({ ...current, unreadCount: Number(response?.data?.unreadCount ?? current.unreadCount) }))
       const ids = new Set(unreadIds.map(String))
       setBranchNotificationRecords((current) => current.map((item) => (
         ids.has(String(item.id))
@@ -6447,10 +6441,15 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     return undefined
   }, [activeSection, normalizedBranchNotifications])
   const branchNotificationPreviewItems = useMemo(
-    () => normalizedBranchNotifications.filter((item) => !item.dropdownViewed).slice(0, 2),
+    // The header dropdown is an unread view. The Notifications page still
+    // owns the All/Read tabs; keeping read rows out of this preview prevents
+    // a post-Mark-All refresh from making old rows look unread again.
+    () => normalizedBranchNotifications.filter((item) => item.unread && !item.dropdownViewed).slice(0, 2),
     [normalizedBranchNotifications],
   )
-  const branchNotificationTotalCount = branchNotificationItems.length
+  const branchNotificationTotalCount = Number.isFinite(branchNotificationMeta.total)
+    ? branchNotificationMeta.total
+    : branchNotificationItems.length
   const openResetPassword = () => {
     setIsProfileMenuOpen(false)
     navigate('/reset-password?branchReset=1')
@@ -6476,10 +6475,12 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
 
     if (notificationId) {
       try {
-        await request('/notifications/mark-read', {
+        branchNotificationsMutationVersionRef.current += 1
+        const response = await request('/notifications/mark-read', {
           method: 'PATCH',
           body: JSON.stringify({ notificationIds: [notificationId] }),
         })
+        setBranchNotificationMeta((current) => ({ ...current, unreadCount: Number(response?.data?.unreadCount ?? current.unreadCount) }))
         setBranchNotificationRecords((current) =>
           current.map((item) =>
             String(item.id) === notificationId
@@ -6496,19 +6497,39 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
   // Existing request actions continue to open their related workspace after
   // Accept/Reject; the card View action uses the modal handler below.
   const openBranchNotificationTarget = async (notification) => {
-    await markBranchNotificationRead(notification)
-    const notificationKind = String(notification?.kind || '').trim()
+    // Marking a notification read is a side effect, not a navigation
+    // prerequisite. Start it without delaying the destination page.
+    void markBranchNotificationRead(notification)
+    const notificationKind = String(notification?.kind || '').trim().toLowerCase()
     setIsNotificationMenuOpen(false)
     const requestDescription = String(notification?.requestDescription || '').trim()
-    if (['sales-admin-branch-transfer', 'sales-admin-lead-handover'].includes(notificationKind)) {
-      goToBranchSection(notificationKind === 'sales-admin-branch-transfer' ? 'sales-admin-directory' : 'lead-management')
+
+    if (notificationKind.startsWith('course-edit-') || notificationKind.startsWith('branch-course-edit-')) {
+      goToBranchSection('faculty-edit-requests')
       return
     }
-    if (notificationKind === 'lead-import-assigned' && requestDescription.startsWith('LEAD_IMPORT_DEADLINE_UPDATED:')) {
-      const [, batchId, , salesAdminIds = ''] = requestDescription.split(':')
-      const salesAdminId = salesAdminIds.split(',').map((value) => value.trim()).find(Boolean)
-      if (salesAdminId && batchId) goToBranchSection('sales-admin-directory', { adminId: salesAdminId, batchId })
-      else goToBranchSection('lead-management')
+    if (notificationKind === 'faculty-report-shared') {
+      goToBranchSection('exams-results')
+      return
+    }
+    if (notificationKind === 'faculty-course-assigned' || notificationKind.startsWith('course-')) {
+      goToBranchSection('courses')
+      return
+    }
+    if (notificationKind === 'faculty-skill-completed' || notificationKind === 'faculty-skill-overdue') {
+      goToBranchSection('faculty-skills')
+      return
+    }
+    if (notificationKind === 'institute-leave') {
+      goToBranchSection('institute-leave')
+      return
+    }
+    if (notificationKind.includes('payment') || notificationKind.includes('installment') || notificationKind.includes('fee')) {
+      goToBranchSection('payments')
+      return
+    }
+    if (notificationKind === 'student-motivation' || notificationKind === 'student-discontinuation' || notificationKind.startsWith('student-')) {
+      goToBranchSection(notificationKind === 'student-discontinuation' ? 'discontinuations' : 'students')
       return
     }
     if (notificationKind === 'sales-crm-admission' || requestDescription.startsWith('BRANCH_STUDENT:')) {
@@ -6520,6 +6541,33 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     }
     if (notificationKind === 'sales-crm-batch-request') {
       goToBranchSection('batches')
+      return
+    }
+    if (notificationKind === 'sales-crm-monthly-report') {
+      goToBranchSection('sales-crm-reports')
+      return
+    }
+    if (notificationKind === 'branch-faculty-login' || notificationKind === 'faculty-login') {
+      goToBranchSection('faculty')
+      return
+    }
+    if (notificationKind === 'sales-admin-login' || notificationKind === 'account-role-updated' || notificationKind === 'email-changed' || notificationKind === 'branch-admin-replaced') {
+      goToBranchSection(notificationKind === 'sales-admin-login' ? 'sales-admin-directory' : 'profile')
+      return
+    }
+    if (notificationKind.includes('lead') || notificationKind.startsWith('sales-crm-')) {
+      goToBranchSection(notificationKind.includes('admission') ? 'admissions' : 'lead-management')
+      return
+    }
+    if (['sales-admin-branch-transfer', 'sales-admin-lead-handover'].includes(notificationKind)) {
+      goToBranchSection(notificationKind === 'sales-admin-branch-transfer' ? 'sales-admin-directory' : 'lead-management')
+      return
+    }
+    if (notificationKind === 'lead-import-assigned' && requestDescription.startsWith('LEAD_IMPORT_DEADLINE_UPDATED:')) {
+      const [, batchId, , salesAdminIds = ''] = requestDescription.split(':')
+      const salesAdminId = salesAdminIds.split(',').map((value) => value.trim()).find(Boolean)
+      if (salesAdminId && batchId) goToBranchSection('sales-admin-directory', { adminId: salesAdminId, batchId })
+      else goToBranchSection('lead-management')
       return
     }
     if (notificationKind === 'student-discontinuation' || requestDescription.startsWith('DISCONTINUATION_') || requestDescription.startsWith('MOTIVATION_')) {
@@ -6542,9 +6590,7 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     const notificationId = String(notification?.id || notification?.requestId || '').trim()
     if (processingBranchNotification.id === notificationId && processingBranchNotification.action === 'view') return
     setProcessingBranchNotification({ id: notificationId, action: 'view' })
-    setIsNotificationMenuOpen(false)
-    setSelectedBranchNotification(notification)
-    void markBranchNotificationRead(notification).finally(() => {
+    void openBranchNotificationTarget(notification).finally(() => {
       setProcessingBranchNotification((current) => current.id === notificationId && current.action === 'view' ? { id: '', action: '' } : current)
     })
   }
@@ -6799,20 +6845,18 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
 
   const markAllBranchNotificationsAsRead = async () => {
     if (isMarkingBranchNotifications) return
-    const unreadIds = branchNotificationItems.filter((item) => item.unread).map((item) => item.id).filter(Boolean)
     setIsNotificationMenuOpen(false)
-    if (!unreadIds.length) return
+    if (!branchPageUnreadNotificationCount) return
 
     setIsMarkingBranchNotifications(true)
     try {
-      await request('/notifications/mark-read', {
+      branchNotificationsMutationVersionRef.current += 1
+      const response = await request('/notifications/mark-read', {
         method: 'PATCH',
-        body: JSON.stringify({ notificationIds: unreadIds }),
+        body: JSON.stringify({}),
       })
-      const ids = new Set(unreadIds.map(String))
-      setBranchNotificationRecords((current) => current.map((item) => (
-        ids.has(String(item.id)) ? { ...item, read: true, dropdownViewed: true } : item
-      )))
+      setBranchNotificationMeta((current) => ({ ...current, unreadCount: Number(response?.data?.unreadCount ?? 0) }))
+      setBranchNotificationRecords((current) => current.map((item) => ({ ...item, read: true, dropdownViewed: true })))
     } catch (error) {
       console.error('Failed to sync branch notification mark-all state:', error)
       void loadBranchNotifications({ force: true })
@@ -12141,8 +12185,8 @@ useEffect(() => {
                         <Bell size={16} strokeWidth={2.2} aria-hidden="true" focusable="false" />
                       </span>
                       <div className="notification-copy">
-                        <p>No notifications yet</p>
-                        <small>Waiting for activity</small>
+                        <p>No unread notifications</p>
+                        <small>You're all caught up</small>
                       </div>
                     </div>
                   )}
