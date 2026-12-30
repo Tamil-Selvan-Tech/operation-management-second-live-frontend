@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { request } from '../services/apiClient'
 import { loadSession } from '../lib/session'
 import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { useSalesAdminRealtimeRefresh } from '../realtime/useSalesAdminRealtimeRefresh'
 import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { createSalesAdminBatchRequest, listSalesAdminBatchRequests, resendSalesAdminBatchRequest } from '../services/salesCrmBatchRequestService'
 import '../styles/SalesAdminAdmissionsPage.css'
@@ -241,6 +242,7 @@ export function SalesAdminAdmissionsPage({ readOnlySalesAdmin = false, salesAdmi
     }
   }, [branchId, courseId, page, search, sortBy, status, salesAdminId, unifiedBranchView])
   useSuperAdminModuleRefresh(superAdminView ? [SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED] : [], () => { void load({ silent: true }) }, { reconnect: superAdminView })
+  useSalesAdminRealtimeRefresh([SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED, SUPER_ADMIN_MODULE_EVENTS.STUDENT_UPDATED, SUPER_ADMIN_MODULE_EVENTS.PAYMENT_UPDATED], () => { void load({ silent: true }) })
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)
     return () => window.clearTimeout(timer)

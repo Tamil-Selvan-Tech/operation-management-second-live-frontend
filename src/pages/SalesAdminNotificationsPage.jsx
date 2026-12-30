@@ -3,6 +3,8 @@ import { AlertCircle, Bell, BellOff, CalendarClock, Check, CheckCheck, Clock3, E
 import { useNavigate } from 'react-router-dom'
 import { filterNotificationsForDisplay, unwrapNotifications } from '../services/notificationService'
 import { request } from '../services/apiClient'
+import { useSalesAdminRealtimeRefresh } from '../realtime/useSalesAdminRealtimeRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 
 const dateFilters = [['today', 'Today'], ['yesterday', 'Yesterday'], ['last7days', 'Last 7 Days'], ['thismonth', 'This Month'], ['custom', 'Custom Range']]
 const statusFilters = [['all', 'All'], ['unread', 'Unread'], ['read', 'Read']]
@@ -59,6 +61,7 @@ export function SalesAdminNotificationsPage({ embeddedSalesAdmin = null }) {
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const embeddedView = Boolean(embeddedSalesAdmin)
+  useSalesAdminRealtimeRefresh(['notification.created', 'notification.updated', 'notification.read', ...Object.values(SUPER_ADMIN_MODULE_EVENTS)], () => setReloadKey((value) => value + 1))
 
   useEffect(() => {
     let active = true

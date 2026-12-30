@@ -19,6 +19,8 @@ import SalesAdminCalendarPage from './SalesAdminCalendarPage'
 import { UploadProgressIndicator } from '../components/UploadProgressIndicator'
 import { CallAnalytics } from '../components/CallAnalytics'
 import { positionCollapsedSidebarOverlays } from '../utils/sidebarLayout'
+import { useSalesAdminRealtimeRefresh } from '../realtime/useSalesAdminRealtimeRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import '../styles/SuperAdminDashboardPage.css'
 import '../styles/SalesAdminDashboardPage.css'
 import '../styles/SalesAdminUploadsPage.css'
@@ -200,6 +202,7 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
     closeMobileSidebar()
   }
   const refreshDashboard = () => setDashboardReloadKey((current) => current + 1)
+  useSalesAdminRealtimeRefresh(Object.values(SUPER_ADMIN_MODULE_EVENTS), refreshDashboard)
   const chooseDatePreset = (preset) => { setDatePreset(preset); if (preset !== 'CUSTOM') setDateRange(dateRangeForPreset(preset)) }
   const updateChartTooltip = (event, row) => {
     const wrapper = event.currentTarget.closest('.sales-admin-dashboard-chart-wrap')

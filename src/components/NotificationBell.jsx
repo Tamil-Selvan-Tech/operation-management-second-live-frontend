@@ -8,6 +8,7 @@ import { request } from '../services/apiClient'
 import { getIncomingCalls, INCOMING_CALL_EVENT, markIncomingCallRead } from '../lib/incomingCallStore'
 import { filterNotificationsForDisplay, getNotifications, isNotificationAvailable, unwrapNotifications } from '../services/notificationService'
 import { useSocket } from '../realtime/socketContext'
+import { SALES_ADMIN_CONNECTION_READY_EVENT, STUDENT_CONNECTION_READY_EVENT } from '../realtime/socketClient'
 
 export function NotificationBell({ targetUserId = '', readOnlyView = false, onViewAll }) {
   const { role } = useAuth()
@@ -16,9 +17,11 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
   const [remoteItems, setRemoteItems] = useState([])
+  const [remoteUnreadCount, setRemoteUnreadCount] = useState(null)
   const [incomingCalls, setIncomingCalls] = useState(() => import.meta.env.DEV ? getIncomingCalls() : [])
   const [error, setError] = useState('')
   const remoteLoadRef = useRef(null)
+  const remoteSyncVersionRef = useRef(0)
   const roleKey = String(role).toUpperCase().replace(/[^A-Z0-9]+/g, '_')
   const isSalesAdmin = ['SALES_ADMIN', 'SALESADMIN'].includes(roleKey)
   const isScopedSalesAdmin = Boolean(targetUserId)
@@ -29,7 +32,7 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
   const notificationItems = isRemoteNotifications ? [...callItems, ...availableRemoteItems] : getNotificationItems(role)
   const visibleItems = ((isSalesAdmin || isScopedSalesAdmin) ? notificationItems.filter(item => !item.read) : notificationItems).slice(0, isRemoteNotifications ? 3 : 2)
   const unreadCount = isRemoteNotifications
-    ? callItems.filter(item => !item.read).length + remoteItems.filter(item => !item.read && isNotificationAvailable(item)).length
+    ? callItems.filter(item => !item.read).length + (Number.isFinite(remoteUnreadCount) ? remoteUnreadCount : remoteItems.filter(item => !item.read && isNotificationAvailable(item)).length)
     : getUnreadNotificationCount(role)
 
   useEffect(() => {
@@ -42,12 +45,14 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
     if (!isRemoteNotifications) return undefined
     let active = true
     const load = async () => {
+      const requestVersion = remoteSyncVersionRef.current
       const pending = remoteLoadRef.current || getNotifications({ limit: 20, page: 1, targetUserId }).then(unwrapNotifications)
       remoteLoadRef.current = pending
       try {
         const body = await pending
-        if (active) {
+        if (active && requestVersion === remoteSyncVersionRef.current) {
           setRemoteItems((body.data || []).map(item => ({ ...item, icon: Bell, time: new Date(item.createdAt).toLocaleString(), featured: !item.read })))
+          setRemoteUnreadCount(Number.isFinite(Number(body.meta?.unreadCount)) ? Number(body.meta.unreadCount) : null)
           setError('')
         }
       } catch (err) { if (active) setError(err.message) }
@@ -87,20 +92,31 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
     const unsubscribeCreated = subscribeEvent('notification.created', applyRealtimeNotification)
     const unsubscribeUpdated = subscribeEvent('notification.updated', applyRealtimeNotification)
     const unsubscribeDiscontinuation = subscribeEvent('student.discontinuation.updated', applyRealtimeNotification)
+    const readyEvent = isStudent
+      ? STUDENT_CONNECTION_READY_EVENT
+      : (isSalesAdmin || isScopedSalesAdmin) ? SALES_ADMIN_CONNECTION_READY_EVENT : ''
+    const unsubscribeReady = readyEvent ? subscribeEvent(readyEvent, load) : undefined
     return () => { active = false; window.removeEventListener('focus', load); window.removeEventListener('institute-leave-updated', load)
       window.removeEventListener('lead-notification-updated', load)
       unsubscribeCreated?.()
       unsubscribeUpdated?.()
       unsubscribeDiscontinuation?.()
+      unsubscribeReady?.()
     }
-  }, [isRemoteNotifications, targetUserId, subscribeEvent])
+  }, [isRemoteNotifications, targetUserId, subscribeEvent, isStudent, isSalesAdmin, isScopedSalesAdmin])
   const markRead = async (notificationIds = null) => {
     if (!isRemoteNotifications || readOnlyView) return
+    const markAll = notificationIds == null
     const unreadIds = notificationIds?.length ? notificationIds : availableRemoteItems.filter(item => !item.read).map(item => item.id)
-    if (!unreadIds.length) return
+    if (!markAll && !unreadIds.length) return
+    const mutationVersion = ++remoteSyncVersionRef.current
     try {
-      await request('/notifications/mark-read', { method: 'PATCH', body: JSON.stringify({ notificationIds: unreadIds }) })
-      setRemoteItems(current => current.map(item => unreadIds.includes(item.id) ? { ...item, read: true, featured: false } : item))
+      const response = await request('/notifications/mark-read', { method: 'PATCH', body: JSON.stringify(markAll ? {} : { notificationIds: unreadIds }) })
+      if (mutationVersion !== remoteSyncVersionRef.current) return
+      const updatedIds = new Set(unreadIds.map(String))
+      setRemoteItems(current => current.map(item => (markAll || updatedIds.has(String(item.id))) ? { ...item, read: true, featured: false } : item))
+      if (markAll) setRemoteUnreadCount(0)
+      else if (Number.isFinite(Number(response?.data?.unreadCount))) setRemoteUnreadCount(Number(response.data.unreadCount))
       setError('')
     } catch (err) { setError(err.message) }
   }

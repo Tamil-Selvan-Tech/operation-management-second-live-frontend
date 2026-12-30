@@ -10,6 +10,7 @@ import {
   BRANCH_ADMIN_CONNECTION_READY_EVENT,
   FACULTY_CONNECTION_READY_EVENT,
   STUDENT_CONNECTION_READY_EVENT,
+  SALES_ADMIN_CONNECTION_READY_EVENT,
   SUPER_ADMIN_CONNECTION_READY_EVENT,
   updateRealtimeSocketToken,
 } from './socketClient'
@@ -30,13 +31,16 @@ export function SocketProvider({ children }) {
   const isBranchAdminSession = isAuthenticated && normalizedRole === 'branchadmin' && Boolean(session?.token)
   const isFacultySession = isAuthenticated && normalizedRole === 'faculty' && Boolean(session?.token)
   const isStudentSession = isAuthenticated && normalizedRole === 'student' && Boolean(session?.token)
-  const isRealtimeSession = isSuperAdminSession || isBranchAdminSession || isFacultySession || isStudentSession
+  const isSalesAdminSession = isAuthenticated && normalizedRole === 'salesadmin' && Boolean(session?.token)
+  const isRealtimeSession = isSuperAdminSession || isBranchAdminSession || isFacultySession || isStudentSession || isSalesAdminSession
   const readyEvent = isBranchAdminSession
     ? BRANCH_ADMIN_CONNECTION_READY_EVENT
     : isFacultySession
       ? FACULTY_CONNECTION_READY_EVENT
       : isStudentSession
         ? STUDENT_CONNECTION_READY_EVENT
+      : isSalesAdminSession
+        ? SALES_ADMIN_CONNECTION_READY_EVENT
         : SUPER_ADMIN_CONNECTION_READY_EVENT
 
   useEffect(() => subscribeSocketState((nextState) => {
@@ -70,9 +74,10 @@ export function SocketProvider({ children }) {
     isBranchAdminSocket: isBranchAdminSession,
     isFacultySocket: isFacultySession,
     isStudentSocket: isStudentSession,
+    isSalesAdminSocket: isSalesAdminSession,
     isRealtimeSocket: isRealtimeSession,
     subscribeEvent: subscribeSocketEvent,
-  }), [connection, isSuperAdminSession, isBranchAdminSession, isFacultySession, isStudentSession, isRealtimeSession])
+  }), [connection, isSuperAdminSession, isBranchAdminSession, isFacultySession, isStudentSession, isSalesAdminSession, isRealtimeSession])
 
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
 }
