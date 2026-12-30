@@ -22,6 +22,8 @@ import { createPortal } from 'react-dom'
 
 import { FACULTY_RECORD_SYNC_EVENT, loadFacultyRecords } from '../data/facultyRecords'
 import { NotificationBell } from '../components/NotificationBell'
+import { useSocket } from '../realtime/socketContext'
+import { STUDENT_CONNECTION_READY_EVENT } from '../realtime/socketClient'
 import { getCurrentStudentAttendanceOverview } from '../services/attendanceService'
 import { createStudentDiscontinuationRequest, getStudentDiscontinuationRequests } from '../services/studentService'
 import {
@@ -748,6 +750,14 @@ function StudentDiscontinuationPanel({ student }) {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const { subscribeEvent } = useSocket()
+
+  const reloadRequest = async () => {
+    const items = await getStudentDiscontinuationRequests().catch(() => [])
+    const rows = Array.isArray(items) ? items : []
+    setRequest(rows[0] || null)
+    setLoading(false)
+  }
 
   useEffect(() => {
     let active = true
@@ -767,6 +777,24 @@ function StudentDiscontinuationPanel({ student }) {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    const reload = (payload) => {
+      if (payload?.requestId) {
+        setRequest((current) => current && String(current.id) === String(payload.requestId)
+          ? { ...current, status: payload.status }
+          : current)
+      }
+      void reloadRequest()
+    }
+    const unsubscribers = [
+      subscribeEvent('notification.created', reload),
+      subscribeEvent('notification.updated', reload),
+      subscribeEvent('student.discontinuation.updated', reload),
+      subscribeEvent(STUDENT_CONNECTION_READY_EVENT, reload),
+    ]
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe?.())
+  }, [subscribeEvent])
 
   const submitRequest = async (event) => {
     event.preventDefault()

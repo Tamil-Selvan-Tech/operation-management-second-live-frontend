@@ -7,9 +7,11 @@ import { getNotificationItems, getUnreadNotificationCount } from '../data/notifi
 import { request } from '../services/apiClient'
 import { getIncomingCalls, INCOMING_CALL_EVENT, markIncomingCallRead } from '../lib/incomingCallStore'
 import { filterNotificationsForDisplay, getNotifications, isNotificationAvailable, unwrapNotifications } from '../services/notificationService'
+import { useSocket } from '../realtime/socketContext'
 
 export function NotificationBell({ targetUserId = '', readOnlyView = false, onViewAll }) {
   const { role } = useAuth()
+  const { subscribeEvent } = useSocket()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
@@ -58,9 +60,40 @@ export function NotificationBell({ targetUserId = '', readOnlyView = false, onVi
     window.addEventListener('focus', load)
     window.addEventListener('institute-leave-updated', load)
     window.addEventListener('lead-notification-updated', load)
+    const applyRealtimeNotification = (payload) => {
+      const incoming = payload?.notification || payload
+      if (incoming?.id) {
+        const normalized = {
+          ...incoming,
+          icon: Bell,
+          time: new Date(incoming.createdAt || Date.now()).toLocaleString(),
+          featured: !incoming.read,
+        }
+        setRemoteItems((current) => {
+          const existingIndex = current.findIndex((item) => item.id === normalized.id)
+          if (existingIndex < 0) return [normalized, ...current]
+          const next = [...current]
+          next[existingIndex] = { ...next[existingIndex], ...normalized }
+          return next
+        })
+      }
+      // Reconcile with the API in the background. The socket payload above is
+      // applied immediately so the bell never waits for a refresh request.
+      // Do not reuse an older in-flight request: it may have started before
+      // the Branch Admin saved the rejection.
+      if (remoteLoadRef.current) remoteLoadRef.current = null
+      void load()
+    }
+    const unsubscribeCreated = subscribeEvent('notification.created', applyRealtimeNotification)
+    const unsubscribeUpdated = subscribeEvent('notification.updated', applyRealtimeNotification)
+    const unsubscribeDiscontinuation = subscribeEvent('student.discontinuation.updated', applyRealtimeNotification)
     return () => { active = false; window.removeEventListener('focus', load); window.removeEventListener('institute-leave-updated', load)
-      window.removeEventListener('lead-notification-updated', load) }
-  }, [isRemoteNotifications, targetUserId])
+      window.removeEventListener('lead-notification-updated', load)
+      unsubscribeCreated?.()
+      unsubscribeUpdated?.()
+      unsubscribeDiscontinuation?.()
+    }
+  }, [isRemoteNotifications, targetUserId, subscribeEvent])
   const markRead = async (notificationIds = null) => {
     if (!isRemoteNotifications || readOnlyView) return
     const unreadIds = notificationIds?.length ? notificationIds : availableRemoteItems.filter(item => !item.read).map(item => item.id)

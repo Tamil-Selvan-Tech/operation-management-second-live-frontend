@@ -6,6 +6,8 @@ import { request } from '../services/apiClient'
 import { NotificationBell } from '../components/NotificationBell'
 import { PaginationBar } from '../components/PaginationBar'
 import { unwrapNotifications } from '../services/notificationService'
+import { useSocket } from '../realtime/socketContext'
+import { STUDENT_CONNECTION_READY_EVENT } from '../realtime/socketClient'
 import '../styles/StudentNewDashboardPage.css'
 import '../styles/StudentNotificationsPage.css'
 
@@ -35,6 +37,7 @@ function StudentNotificationSkeleton() {
 export function StudentNotificationsPage() {
   const navigate = useNavigate()
   const { user, signOut } = useAuth()
+  const { subscribeEvent } = useSocket()
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try { return window.localStorage.getItem('cispro.student-sidebar-collapsed') === 'true' } catch { return false }
@@ -91,12 +94,35 @@ export function StudentNotificationsPage() {
     const timer = setInterval(load, 30000)
     window.addEventListener('focus', load)
     window.addEventListener('institute-leave-updated', load)
+    const applyRealtimeNotification = (payload) => {
+      const incoming = payload?.notification || payload
+      if (incoming?.id) {
+        setItems((current) => {
+          const existingIndex = current.findIndex((item) => item.id === incoming.id)
+          if (existingIndex < 0) return [incoming, ...current]
+          const next = [...current]
+          next[existingIndex] = { ...next[existingIndex], ...incoming }
+          return next
+        })
+      }
+      // Reconcile from PostgreSQL after the immediate socket update. This also
+      // handles discontinuation status events that only contain requestId/status.
+      void load()
+    }
+    const unsubscribeCreated = subscribeEvent('notification.created', applyRealtimeNotification)
+    const unsubscribeUpdated = subscribeEvent('notification.updated', applyRealtimeNotification)
+    const unsubscribeDiscontinuation = subscribeEvent('student.discontinuation.updated', applyRealtimeNotification)
+    const unsubscribeReady = subscribeEvent(STUDENT_CONNECTION_READY_EVENT, load)
     return () => {
       clearInterval(timer)
       window.removeEventListener('focus', load)
       window.removeEventListener('institute-leave-updated', load)
+      unsubscribeCreated?.()
+      unsubscribeUpdated?.()
+      unsubscribeDiscontinuation?.()
+      unsubscribeReady?.()
     }
-  }, [load])
+  }, [load, subscribeEvent])
 
   const visibleItems = useMemo(() => {
     const now = new Date()

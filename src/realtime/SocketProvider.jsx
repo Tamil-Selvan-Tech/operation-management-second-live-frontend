@@ -9,6 +9,7 @@ import {
   subscribeToSuperAdminTokenChanges,
   BRANCH_ADMIN_CONNECTION_READY_EVENT,
   FACULTY_CONNECTION_READY_EVENT,
+  STUDENT_CONNECTION_READY_EVENT,
   SUPER_ADMIN_CONNECTION_READY_EVENT,
   updateRealtimeSocketToken,
 } from './socketClient'
@@ -28,12 +29,15 @@ export function SocketProvider({ children }) {
   const isSuperAdminSession = isAuthenticated && normalizedRole === 'superadmin' && Boolean(session?.token)
   const isBranchAdminSession = isAuthenticated && normalizedRole === 'branchadmin' && Boolean(session?.token)
   const isFacultySession = isAuthenticated && normalizedRole === 'faculty' && Boolean(session?.token)
-  const isRealtimeSession = isSuperAdminSession || isBranchAdminSession || isFacultySession
+  const isStudentSession = isAuthenticated && normalizedRole === 'student' && Boolean(session?.token)
+  const isRealtimeSession = isSuperAdminSession || isBranchAdminSession || isFacultySession || isStudentSession
   const readyEvent = isBranchAdminSession
     ? BRANCH_ADMIN_CONNECTION_READY_EVENT
     : isFacultySession
       ? FACULTY_CONNECTION_READY_EVENT
-      : SUPER_ADMIN_CONNECTION_READY_EVENT
+      : isStudentSession
+        ? STUDENT_CONNECTION_READY_EVENT
+        : SUPER_ADMIN_CONNECTION_READY_EVENT
 
   useEffect(() => subscribeSocketState((nextState) => {
     setConnection((current) => ({
@@ -65,9 +69,10 @@ export function SocketProvider({ children }) {
     isSuperAdminSocket: isSuperAdminSession,
     isBranchAdminSocket: isBranchAdminSession,
     isFacultySocket: isFacultySession,
+    isStudentSocket: isStudentSession,
     isRealtimeSocket: isRealtimeSession,
     subscribeEvent: subscribeSocketEvent,
-  }), [connection, isSuperAdminSession, isBranchAdminSession, isFacultySession, isRealtimeSession])
+  }), [connection, isSuperAdminSession, isBranchAdminSession, isFacultySession, isStudentSession, isRealtimeSession])
 
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
 }

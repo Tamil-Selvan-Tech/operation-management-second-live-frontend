@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { useSocket } from '../realtime/socketContext'
+import { STUDENT_CONNECTION_READY_EVENT } from '../realtime/socketClient'
 import {
   LayoutDashboard,
   UserRound,
@@ -1956,6 +1958,18 @@ function StudentDiscontinuationPanel({ showPanel = true, openSignal = 0 }) {
   const [submitting, setSubmitting] = useState(false)
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
   const [error, setError] = useState('')
+  const { subscribeEvent } = useSocket()
+
+  const reloadDiscontinuation = async () => {
+    // The request status is the time-sensitive part of this panel. Update it
+    // as soon as that API resolves instead of waiting for the finance preview.
+    const items = await getStudentDiscontinuationRequests().catch(() => [])
+    const rows = Array.isArray(items) ? items : []
+    setRequest(rows[0] || null)
+    setLoading(false)
+    const preview = await getStudentDiscontinuationFinancePreview().catch(() => null)
+    if (preview) setFinancePreview(preview)
+  }
 
   useEffect(() => {
     const isMobile = window.matchMedia('(max-width: 768px)').matches
@@ -1985,6 +1999,24 @@ function StudentDiscontinuationPanel({ showPanel = true, openSignal = 0 }) {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    const reload = (payload) => {
+      if (payload?.requestId) {
+        setRequest((current) => current && String(current.id) === String(payload.requestId)
+          ? { ...current, status: payload.status }
+          : current)
+      }
+      void reloadDiscontinuation()
+    }
+    const unsubscribers = [
+      subscribeEvent('notification.created', reload),
+      subscribeEvent('notification.updated', reload),
+      subscribeEvent('student.discontinuation.updated', reload),
+      subscribeEvent(STUDENT_CONNECTION_READY_EVENT, reload),
+    ]
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe?.())
+  }, [subscribeEvent])
 
   useEffect(() => {
     if (openSignal > 0) setIsOpen(true)

@@ -5,6 +5,7 @@ import { API_BASE_URL, subscribeAuthTokenChanges } from '../services/apiClient'
 export const SUPER_ADMIN_CONNECTION_READY_EVENT = 'super-admin:connection-ready'
 export const BRANCH_ADMIN_CONNECTION_READY_EVENT = 'branch-admin:connection-ready'
 export const FACULTY_CONNECTION_READY_EVENT = 'faculty:connection-ready'
+export const STUDENT_CONNECTION_READY_EVENT = 'student:connection-ready'
 
 function getSocketUrl() {
   const configuredApiUrl = String(API_BASE_URL || '').trim()
