@@ -4654,6 +4654,7 @@ export function BranchDashboardPage({ embeddedMode = false, branchData = null, i
   const [assignFacultyCourse, setAssignFacultyCourse] = useState(null)
   const [selectedFacultyIds, setSelectedFacultyIds] = useState([])
   const [facultyList, setFacultyList] = useState([])
+  const [branchRealtimeRefreshToken, setBranchRealtimeRefreshToken] = useState(0)
   const [branchFacultyRecords, setBranchFacultyRecords] = useState([])
   const [assignFacultyPage, setAssignFacultyPage] = useState(1)
   const [assignFacultySuccess, setAssignFacultySuccess] = useState(null)
@@ -8521,10 +8522,13 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
       ).trim()
       if (payload?.branchId && currentBranchId && String(payload.branchId) !== currentBranchId) return
 
+      setBranchRealtimeRefreshToken((value) => value + 1)
+      void branchAttendanceRef.current?.refresh?.()
       void Promise.allSettled([
         reloadBranchStudents(),
         loadBranchCourses(),
         loadBranchNotifications({ force: true }),
+        loadFacultyTodayWorkEntries(),
       ])
     }
 
@@ -8540,6 +8544,7 @@ const branchInstallmentTemplatesRequestRef = useRef(null)
     branchProfile?.id,
     loadBranchCourses,
     loadBranchNotifications,
+    loadFacultyTodayWorkEntries,
     reloadBranchStudents,
     subscribeEvent,
   ])
@@ -15810,6 +15815,7 @@ if (paidProgress >= 100) {
                   branchId={branchProfile?.id || branchProfile?.branchId || branchData?.id || branchData?.branchId || ''}
                   branchBatchGroups={branchBatchGroups}
                   branchStudents={branchStudents}
+                  realtimeRefreshToken={branchRealtimeRefreshToken}
                 />
               ) : null}
               {activeSection === 'sales-crm' ? (

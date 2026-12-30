@@ -4112,8 +4112,23 @@ export function FacultyDashboardPage() {
     }]
   }, [facultyBackfillRecords, facultyBatchRows, facultyLifecycleVisibleStudents, selectedStudentsBatchId, selectedStudentsCourse, temporarySessionContext])
 
+  const academicProgressBatches = selectedStudentsCourseBatches.length ? selectedStudentsCourseBatches : facultyBatchRows
+  // Progress updates are used when deriving facultyBatchRows. Depending on
+  // that array directly here caused this effect to fetch every batch again
+  // after each setFacultyAcademicBatchProgress call. Keep the effect tied to
+  // the actual batch identity set instead of the derived row object identity.
+  const academicProgressBatchKey = academicProgressBatches
+    .map((batch) => [
+      batch?.courseId,
+      batch?.id,
+      batch?.batchId,
+      batch?.batchEntryId,
+    ].map((value) => String(value || '').trim()).join(':'))
+    .filter(Boolean)
+    .join('|')
+
   useEffect(() => {
-    const batchesToLoad = selectedStudentsCourseBatches.length ? selectedStudentsCourseBatches : facultyBatchRows
+    const batchesToLoad = academicProgressBatches
     if (!batchesToLoad.length) {
       // Keep the last known report progress. Once a batch becomes completed it
       // may disappear from the active-batch rows, but Completed Student Records
@@ -4213,7 +4228,7 @@ export function FacultyDashboardPage() {
       active = false
       window.removeEventListener('cispro:faculty-dashboard-refresh', refresh)
     }
-  }, [currentFacultyIdentity.facultyId, currentFacultyIdentity.facultyName, facultyBatchRows, facultyScopedStudents, selectedStudentsCourse, selectedStudentsCourseBatches])
+  }, [currentFacultyIdentity.facultyId, currentFacultyIdentity.facultyName, academicProgressBatchKey, facultyScopedStudents, selectedStudentsCourse?.id])
 
   const filteredStudentsCourseBatches = useMemo(() => {
     const query = studentsBatchSearch.trim().toLowerCase()

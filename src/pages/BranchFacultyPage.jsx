@@ -127,7 +127,7 @@ function formatBatchTiming(batch = {}) {
   return [start, end].filter(Boolean).join(' - ') || '-'
 }
 
-export function BranchFacultyPage({ branchCode = '', branchId = '', branchBatchGroups = [], branchStudents = [] }) {
+export function BranchFacultyPage({ branchCode = '', branchId = '', branchBatchGroups = [], branchStudents = [], realtimeRefreshToken = 0 }) {
   const facultyIdPrefix = getBranchEntityPrefix(branchCode, 'FC')
   const [facultyList, setFacultyList] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
@@ -297,7 +297,7 @@ export function BranchFacultyPage({ branchCode = '', branchId = '', branchBatchG
 
   useEffect(() => {
     fetchFaculty()
-  }, [branchId])
+  }, [branchId, realtimeRefreshToken])
 
   useEffect(() => {
     if (!viewFaculty) {
@@ -329,7 +329,7 @@ export function BranchFacultyPage({ branchCode = '', branchId = '', branchBatchG
     return () => {
       cancelled = true
     }
-  }, [viewFaculty?.id, viewFaculty?.dbId])
+  }, [viewFaculty?.id, viewFaculty?.dbId, realtimeRefreshToken])
 
   useEffect(() => {
     if (!viewFaculty) return undefined
@@ -354,7 +354,7 @@ export function BranchFacultyPage({ branchCode = '', branchId = '', branchBatchG
     }
     loadHistory()
     return () => { cancelled = true }
-  }, [viewFaculty?.id, viewFaculty?.dbId, attendanceHistoryRange.fromDate, attendanceHistoryRange.toDate, attendanceHistoryRefreshToken])
+  }, [viewFaculty?.id, viewFaculty?.dbId, attendanceHistoryRange.fromDate, attendanceHistoryRange.toDate, attendanceHistoryRefreshToken, realtimeRefreshToken])
 
   // Load states on country code change
   useEffect(() => {

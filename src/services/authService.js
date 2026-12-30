@@ -4,7 +4,6 @@ import {
   login as loginRequest,
   logoutSession,
   refreshSession as refreshSessionRequest,
-  setAuthTokens,
 } from './apiClient'
 import { roleLabels, dashboardPathByRole } from '../data/authData'
 import { findBranchByCredentials, markBranchWelcomeMailSent, recordBranchLogin } from '../lib/branchAuth'
@@ -248,7 +247,6 @@ export async function signInWithFallback(credentials) {
   })
   const session = normalizeAuthSession(response, fallbackSession)
 
-  setAuthTokens(session.token, session.refreshToken)
   clearCourseListCache()
   clearBranchCourseListCache()
   purgeInstallmentTemplateLocalCache()
