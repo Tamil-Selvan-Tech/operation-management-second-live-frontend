@@ -3,7 +3,9 @@ export const SUPER_ADMIN_DASHBOARD_EVENTS = Object.freeze({
   MANAGEMENT_INVALIDATED: 'dashboard.management.invalidated',
 })
 
-export const SUPER_ADMIN_CONNECTION_READY_EVENT = 'connection-ready'
+export const SUPER_ADMIN_CONNECTION_READY_EVENT = 'super-admin:connection-ready'
+export const BRANCH_ADMIN_CONNECTION_READY_EVENT = 'branch-admin:connection-ready'
+export const FACULTY_CONNECTION_READY_EVENT = 'faculty:connection-ready'
 
 export const SUPER_ADMIN_MODULE_EVENTS = Object.freeze({
   FEE_CREATED: 'fee.created', FEE_UPDATED: 'fee.updated', PAYMENT_CREATED: 'payment.created', PAYMENT_UPDATED: 'payment.updated',
@@ -16,4 +18,8 @@ export const SUPER_ADMIN_MODULE_EVENTS = Object.freeze({
   INSTITUTE_LEAVE_UPDATED: 'institute.leave.updated', SALES_ADMIN_LEAVE_UPDATED: 'sales-admin.leave.updated',
   STUDENT_DISCONTINUATION_UPDATED: 'student.discontinuation.updated', REPORT_GENERATION_UPDATED: 'report.generation.updated',
   REPORT_DOWNLOAD_UPDATED: 'report.download.updated',
+})
+
+export const BRANCH_ADMIN_DASHBOARD_EVENTS = Object.freeze({
+  INVALIDATED: 'branch.dashboard.invalidated',
 })
