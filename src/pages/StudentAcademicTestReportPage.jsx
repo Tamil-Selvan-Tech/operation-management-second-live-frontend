@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { getMyAcademicReport } from '../services/academicTestService'
+import { useSocket } from '../realtime/socketContext'
+import { STUDENT_CONNECTION_READY_EVENT } from '../realtime/socketClient'
 import '../styles/AcademicTestReportPage.css'
 import '../styles/AcademicTestReportPercent.css'
 
@@ -25,7 +27,30 @@ export default function StudentAcademicTestReportPage({ embedded = false, course
   const [report, setReport] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  useEffect(() => { setLoading(true); setReport(null); setError(''); getMyAcademicReport(courseId).then(setReport).catch((err) => setError(err.message || 'Unable to load your report.')).finally(() => setLoading(false)) }, [courseId])
+  const { subscribeEvent } = useSocket()
+  const loadPromiseRef = useRef(null)
+  const load = async ({ silent = false } = {}) => {
+    if (loadPromiseRef.current) return loadPromiseRef.current
+    if (!silent) { setLoading(true); setReport(null) }
+    setError('')
+    loadPromiseRef.current = getMyAcademicReport(courseId)
+      .then((data) => { setReport(data); return data })
+      .catch((err) => { setError(err.message || 'Unable to load your report.'); return null })
+      .finally(() => { loadPromiseRef.current = null; if (!silent) setLoading(false) })
+    return loadPromiseRef.current
+  }
+  useEffect(() => { void load() }, [courseId])
+  useEffect(() => {
+    const reload = () => { void load({ silent: true }) }
+    const unsubscribers = [
+      subscribeEvent('notification.created', reload),
+      subscribeEvent('notification.updated', reload),
+      subscribeEvent('student.academic.report.updated', reload),
+      subscribeEvent('student.exam.result.updated', reload),
+      subscribeEvent(STUDENT_CONNECTION_READY_EVENT, reload),
+    ]
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe?.())
+  }, [courseId, subscribeEvent])
   const student = report?.student
   const tests = student?.tests || []
   const hasProject = Boolean(student?.project)

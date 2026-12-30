@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react'
 import { getStudentAcademicTest, getStudentAcademicTestResult, listStudentAcademicTests, startStudentAcademicTest, submitStudentAcademicProject, submitStudentAcademicTest } from '../services/academicTestService'
+import { useSocket } from '../realtime/socketContext'
+import { STUDENT_CONNECTION_READY_EVENT } from '../realtime/socketClient'
 import '../styles/ExamsPage.css'
 import '../styles/StudentAcademicTestsPage.css'
 
@@ -45,10 +47,18 @@ export default function StudentAcademicTestsPage({ embedded = false, courseId = 
   const [projectSubmitTarget, setProjectSubmitTarget] = useState(null)
   const [projectFile, setProjectFile] = useState(null)
   const [projectLink, setProjectLink] = useState('')
+  const [now, setNow] = useState(() => Date.now())
+  const { subscribeEvent } = useSocket()
+  const loadPromiseRef = useRef(null)
 
   const load = async ({ silent = false } = {}) => {
+    if (loadPromiseRef.current) return loadPromiseRef.current
     if (!silent) setLoading(true)
-    try { setTests(await listStudentAcademicTests(courseId)) } catch (e) { setError(e.message || 'Unable to load Academic Tests.') } finally { if (!silent) setLoading(false) }
+    loadPromiseRef.current = listStudentAcademicTests(courseId)
+      .then((items) => { setTests(items); return items })
+      .catch((e) => { setError(e.message || 'Unable to load Academic Tests.'); return [] })
+      .finally(() => { loadPromiseRef.current = null; if (!silent) setLoading(false) })
+    return loadPromiseRef.current
   }
 
   useEffect(() => {
@@ -58,6 +68,22 @@ export default function StudentAcademicTestsPage({ embedded = false, courseId = 
     window.addEventListener('focus', refreshAvailability)
     return () => { window.clearInterval(intervalId); window.removeEventListener('focus', refreshAvailability) }
   }, [courseId])
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    const reload = () => { void load({ silent: true }) }
+    const unsubscribers = [
+      subscribeEvent('notification.created', reload),
+      subscribeEvent('notification.updated', reload),
+      subscribeEvent('student.exam.updated', reload),
+      subscribeEvent('student.exam.result.updated', reload),
+      subscribeEvent('student.academic.report.updated', reload),
+      subscribeEvent(STUDENT_CONNECTION_READY_EVENT, reload),
+    ]
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe?.())
+  }, [courseId, subscribeEvent])
 
   const start = async (test) => {
     try {
@@ -156,8 +182,11 @@ export default function StudentAcademicTestsPage({ embedded = false, courseId = 
       {loading ? Array.from({ length: 5 }, (_, rowIndex) => <tr className="academic-student-skeleton-row" aria-hidden="true" key={`test-skeleton-${rowIndex}`}>{Array.from({ length: 9 }, (_, index) => <td key={index}><span /></td>)}</tr>) : testRows.length ? academicPageRows.map((test) => {
         const submitted = ['SUBMITTED', 'EVALUATED'].includes(test.submission?.status)
         const notAttended = test.submission?.status === 'NOT_ATTENDED'
-        const actionDisabled = !submitted && test.status !== 'AVAILABLE'
-        return <tr key={test.id}><td>{test.testName || 'Academic Test'}</td><td>{test.course?.name || '-'}</td><td>{dateLabel(test.testDate)}</td><td>{timeLabel(test.startTime)} - {timeLabel(test.endTime)}</td><td>{test.totalQuestions}</td><td>{test.totalMarks}</td><td>{submitted ? 'Submitted' : notAttended ? 'Not Attended' : test.status === 'CANCELLED' ? 'Cancelled' : test.status === 'EXPIRED' ? 'Expired' : test.status}</td><td><span className={`academic-student-result-value is-${String(test.submission?.resultStatus || 'none').toLowerCase()}`}>{studentResultLabel(test)}</span></td><td>{submitted ? <button type="button" className="academic-student-link" onClick={() => viewResult(test)}>{resultLoading && selectedResultTest?.id === test.id ? 'Loading...' : 'View Result'}</button> : <button type="button" className="academic-student-link" disabled={actionDisabled} onClick={() => start(test)}>{test.status === 'AVAILABLE' ? 'Start Test' : notAttended ? 'Not Attended' : test.status === 'CANCELLED' ? 'Test Cancelled' : test.status === 'EXPIRED' ? 'Expired' : 'Upcoming'}</button>}</td></tr>
+        const start = new Date(`${test.testDate}T${test.startTime || '00:00'}:00`).getTime()
+        const end = new Date(`${test.testDate}T${test.endTime || '23:59'}:59`).getTime()
+        const liveStatus = test.status === 'CANCELLED' ? 'CANCELLED' : now >= end ? 'EXPIRED' : now >= start ? 'AVAILABLE' : 'UPCOMING'
+        const actionDisabled = !submitted && liveStatus !== 'AVAILABLE'
+        return <tr key={test.id}><td>{test.testName || 'Academic Test'}</td><td>{test.course?.name || '-'}</td><td>{dateLabel(test.testDate)}</td><td>{timeLabel(test.startTime)} - {timeLabel(test.endTime)}</td><td>{test.totalQuestions}</td><td>{test.totalMarks}</td><td>{submitted ? 'Submitted' : notAttended ? 'Not Attended' : liveStatus === 'CANCELLED' ? 'Cancelled' : liveStatus === 'EXPIRED' ? 'Expired' : liveStatus}</td><td><span className={`academic-student-result-value is-${String(test.submission?.resultStatus || 'none').toLowerCase()}`}>{studentResultLabel(test)}</span></td><td>{submitted ? <button type="button" className="academic-student-link" onClick={() => viewResult(test)}>{resultLoading && selectedResultTest?.id === test.id ? 'Loading...' : 'View Result'}</button> : <button type="button" className="academic-student-link" disabled={actionDisabled} onClick={() => start(test)}>{liveStatus === 'AVAILABLE' ? 'Start Test' : notAttended ? 'Not Attended' : liveStatus === 'CANCELLED' ? 'Test Cancelled' : liveStatus === 'EXPIRED' ? 'Expired' : 'Upcoming'}</button>}</td></tr>
       }) : <tr><td colSpan="9" className="academic-student-empty-state">No Academic Tests available.</td></tr>}
     </tbody></>}</table></div>{academicRows.length > 5 && <div className="academic-student-pagination"><button type="button" disabled={academicPage === 1} onClick={() => setAcademicPage((page) => page - 1)}>Previous</button><span>Page {academicPage} of {academicPageCount}</span><button type="button" disabled={academicPage === academicPageCount} onClick={() => setAcademicPage((page) => page + 1)}>Next</button></div>}</div>
     {projectSubmitTarget && createPortal(<div className="exam-modal-backdrop student-project-modal-backdrop"><div className="exam-modal student-project-modal" onClick={(event) => event.stopPropagation()}>

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react'
 import { getStudentTest, getStudentTestResult, listStudentAssessmentReports, listStudentTests, startStudentTest, submitStudentTest } from '../services/examService'
 import { useSocket } from '../realtime/socketContext'
+import { STUDENT_CONNECTION_READY_EVENT } from '../realtime/socketClient'
 import '../styles/ExamsPage.css'
 
 const dateLabel = (value) => value ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00`)) : '-'
@@ -90,9 +91,15 @@ export function StudentExamsPage({ embedded = false, student = null, courseId = 
   const [assessmentReportError, setAssessmentReportError] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const { subscribeEvent } = useSocket()
+  const refreshPromiseRef = useRef(null)
 
   const refresh = async () => {
-    try { setTests(await listStudentTests(courseId)) } catch (e) { setError(e.message) }
+    if (refreshPromiseRef.current) return refreshPromiseRef.current
+    refreshPromiseRef.current = listStudentTests(courseId)
+      .then((items) => { setTests(items); return items })
+      .catch((e) => { setError(e.message); return [] })
+      .finally(() => { refreshPromiseRef.current = null })
+    return refreshPromiseRef.current
   }
 
   useEffect(() => {
@@ -107,6 +114,11 @@ export function StudentExamsPage({ embedded = false, student = null, courseId = 
       subscribeEvent('notification.updated', reload),
       subscribeEvent('exam.updated', reload),
       subscribeEvent('faculty.exam.updated', reload),
+      subscribeEvent('student.exam.updated', reload),
+      subscribeEvent('student.assessment.updated', reload),
+      subscribeEvent('student.exam.result.updated', reload),
+      subscribeEvent('student.academic.report.updated', reload),
+      subscribeEvent(STUDENT_CONNECTION_READY_EVENT, reload),
     ]
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe?.())
   }, [courseId, subscribeEvent])

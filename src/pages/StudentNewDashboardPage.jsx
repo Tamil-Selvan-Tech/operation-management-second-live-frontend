@@ -1959,16 +1959,25 @@ function StudentDiscontinuationPanel({ showPanel = true, openSignal = 0 }) {
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
   const [error, setError] = useState('')
   const { subscribeEvent } = useSocket()
+  const reloadPromiseRef = useRef(null)
 
   const reloadDiscontinuation = async () => {
+    if (reloadPromiseRef.current) return reloadPromiseRef.current
+
+    reloadPromiseRef.current = (async () => {
     // The request status is the time-sensitive part of this panel. Update it
     // as soon as that API resolves instead of waiting for the finance preview.
-    const items = await getStudentDiscontinuationRequests().catch(() => [])
-    const rows = Array.isArray(items) ? items : []
-    setRequest(rows[0] || null)
-    setLoading(false)
-    const preview = await getStudentDiscontinuationFinancePreview().catch(() => null)
-    if (preview) setFinancePreview(preview)
+      const items = await getStudentDiscontinuationRequests().catch(() => [])
+      const rows = Array.isArray(items) ? items : []
+      setRequest(rows[0] || null)
+      setLoading(false)
+      const preview = await getStudentDiscontinuationFinancePreview().catch(() => null)
+      if (preview) setFinancePreview(preview)
+    })().finally(() => {
+      reloadPromiseRef.current = null
+    })
+
+    return reloadPromiseRef.current
   }
 
   useEffect(() => {
