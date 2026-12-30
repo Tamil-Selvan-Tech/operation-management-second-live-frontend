@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Eye, RefreshCcw, Search, X } from 'lucide-react'
 import { listSuperAdminAcademicTestReport } from '../services/academicTestService'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import '../styles/SuperAdminAcademicTestReportPage.css'
 
 const value = (item) => item == null || item === '' ? '-' : item
@@ -19,6 +21,7 @@ export default function SuperAdminAcademicTestReportPage() {
     setLoading(true); setError('')
     try { const result = await listSuperAdminAcademicTestReport({ force }); setRows(Array.isArray(result) ? result : []) } catch (nextError) { setError(nextError.message || 'Unable to load Academic Test Report.') } finally { setLoading(false) }
   }
+  useSuperAdminModuleRefresh([SUPER_ADMIN_MODULE_EVENTS.EXAM_UPDATED, SUPER_ADMIN_MODULE_EVENTS.EXAM_RESULT_UPDATED], () => load(true))
   useEffect(() => { void load() }, [])
 
   const filteredRows = useMemo(() => {

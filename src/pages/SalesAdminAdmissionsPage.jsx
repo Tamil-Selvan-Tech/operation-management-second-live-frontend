@@ -3,6 +3,8 @@ import { AlertCircle, ArrowLeft, BookOpen, Building2, CalendarDays, Check, Clock
 import { useLocation } from 'react-router-dom'
 import { request } from '../services/apiClient'
 import { loadSession } from '../lib/session'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { createSalesAdminBatchRequest, listSalesAdminBatchRequests, resendSalesAdminBatchRequest } from '../services/salesCrmBatchRequestService'
 import '../styles/SalesAdminAdmissionsPage.css'
 import '../styles/BranchAdmissionsHub.css'
@@ -131,6 +133,8 @@ function StudentDetailsModal({ student, loading, error, onClose, onRetry }) {
 
 export function SalesAdminAdmissionsPage({ readOnlySalesAdmin = false, salesAdminId = '', unifiedBranchView = false, sourceFilter = 'ALL', branchAdminName = '' }) {
   const location = useLocation()
+  const sessionRole = String(loadSession()?.user?.role || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const superAdminView = sessionRole === 'SUPERADMIN' || Boolean(salesAdminId)
   const [rows, setRows] = useState([])
   const [branchAdmissions, setBranchAdmissions] = useState([])
   const [branchAdmissionsError, setBranchAdmissionsError] = useState('')
@@ -236,6 +240,7 @@ export function SalesAdminAdmissionsPage({ readOnlySalesAdmin = false, salesAdmi
       if (!silent) setLoading(false)
     }
   }, [branchId, courseId, page, search, sortBy, status, salesAdminId, unifiedBranchView])
+  useSuperAdminModuleRefresh(superAdminView ? [SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED] : [], () => { void load({ silent: true }) }, { reconnect: superAdminView })
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)
     return () => window.clearTimeout(timer)

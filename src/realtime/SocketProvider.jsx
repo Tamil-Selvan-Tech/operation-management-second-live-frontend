@@ -8,6 +8,7 @@ import {
   subscribeSocketState,
   subscribeToSuperAdminTokenChanges,
   BRANCH_ADMIN_CONNECTION_READY_EVENT,
+  FACULTY_CONNECTION_READY_EVENT,
   SUPER_ADMIN_CONNECTION_READY_EVENT,
   updateRealtimeSocketToken,
 } from './socketClient'
@@ -15,10 +16,24 @@ import { SocketContext } from './socketContext'
 
 export function SocketProvider({ children }) {
   const { isAuthenticated, role, session } = useAuth()
-  const [connection, setConnection] = useState({ status: 'disconnected', socketId: null, error: null, ready: false, readyPayload: null })
-  const normalizedRole = String(role || '').toLowerCase()
-  const isRealtimeSession = isAuthenticated && ['super-admin', 'branch-admin'].includes(normalizedRole) && Boolean(session?.token)
-  const readyEvent = normalizedRole === 'branch-admin' ? BRANCH_ADMIN_CONNECTION_READY_EVENT : SUPER_ADMIN_CONNECTION_READY_EVENT
+  const [connection, setConnection] = useState({
+    status: 'disconnected',
+    socketId: null,
+    error: null,
+    ready: false,
+    readyPayload: null,
+  })
+
+  const normalizedRole = String(role || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const isSuperAdminSession = isAuthenticated && normalizedRole === 'superadmin' && Boolean(session?.token)
+  const isBranchAdminSession = isAuthenticated && normalizedRole === 'branchadmin' && Boolean(session?.token)
+  const isFacultySession = isAuthenticated && normalizedRole === 'faculty' && Boolean(session?.token)
+  const isRealtimeSession = isSuperAdminSession || isBranchAdminSession || isFacultySession
+  const readyEvent = isBranchAdminSession
+    ? BRANCH_ADMIN_CONNECTION_READY_EVENT
+    : isFacultySession
+      ? FACULTY_CONNECTION_READY_EVENT
+      : SUPER_ADMIN_CONNECTION_READY_EVENT
 
   useEffect(() => subscribeSocketState((nextState) => {
     setConnection((current) => ({
@@ -47,10 +62,12 @@ export function SocketProvider({ children }) {
 
   const value = useMemo(() => ({
     ...connection,
-    isSuperAdminSocket: isRealtimeSession && normalizedRole === 'super-admin',
-    isBranchAdminSocket: isRealtimeSession && normalizedRole === 'branch-admin',
+    isSuperAdminSocket: isSuperAdminSession,
+    isBranchAdminSocket: isBranchAdminSession,
+    isFacultySocket: isFacultySession,
+    isRealtimeSocket: isRealtimeSession,
     subscribeEvent: subscribeSocketEvent,
-  }), [connection, isRealtimeSession, normalizedRole])
+  }), [connection, isSuperAdminSession, isBranchAdminSession, isFacultySession, isRealtimeSession])
 
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
 }

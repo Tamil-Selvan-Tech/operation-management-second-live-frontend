@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import html2pdf from 'html2pdf.js'
 import { ArrowLeft, CheckCircle2, Download, IndianRupee, MoreVertical, Search, Wallet, X } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { buildModernPaymentReceiptHtml } from '../components/payments/RecordPayment'
 import '../styles/SuperAdminPaymentsPage.css'
 
@@ -293,6 +295,7 @@ function PaymentDetailsModal({ row, mode, onClose }) {
 }
 
 export default function SuperAdminPaymentsPage({ students = [], branches = [], studentsLoading = true }) {
+  useSuperAdminModuleRefresh([SUPER_ADMIN_MODULE_EVENTS.PAYMENT_CREATED, SUPER_ADMIN_MODULE_EVENTS.PAYMENT_UPDATED, SUPER_ADMIN_MODULE_EVENTS.INSTALLMENT_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED], () => window.dispatchEvent(new Event('cispro:students-changed')))
   const [branchFilter, setBranchFilter] = useState('all'); const [search, setSearch] = useState(''); const [statusFilter, setStatusFilter] = useState('all'); const [showHistory, setShowHistory] = useState(false); const [historySearch, setHistorySearch] = useState(''); const [paymentMode, setPaymentMode] = useState('all'); const [historyPeriod] = useState('all'); const [mainPage, setMainPage] = useState(1); const [historyPage, setHistoryPage] = useState(1); const [selectedPayment, setSelectedPayment] = useState(null); const [openActionMenu, setOpenActionMenu] = useState(null); const [actionMenuPosition, setActionMenuPosition] = useState(null)
 
   const openPaymentActionMenu = (id, target) => {

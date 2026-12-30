@@ -2,6 +2,8 @@ import { Download, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { request } from '../services/apiClient'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { loadSession } from '../lib/session'
 import '../styles/LeadManagementPage.css'
 import { LeadExcelUploadModal } from '../components/LeadExcelUploadModal'
@@ -73,6 +75,7 @@ export function LeadManagementPage({ branchId = '', branchAdminView = false, sal
   const [exportingLeads, setExportingLeads] = useState(false)
   const [exportConfirmOpen, setExportConfirmOpen] = useState(false)
   const [exportSuccessOpen, setExportSuccessOpen] = useState(false)
+  useSuperAdminModuleRefresh(superAdminView ? [SUPER_ADMIN_MODULE_EVENTS.LEAD_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_UPDATED, SUPER_ADMIN_MODULE_EVENTS.ADMISSION_PAYMENT_UPDATED] : [], () => setLeadRefreshKey((value) => value + 1), { reconnect: superAdminView })
   const followUpFormRef = useRef(followUpForm)
   const followUpScheduleInitialized = useRef(false)
   const followUpDefaultSelectionApplied = useRef(false)

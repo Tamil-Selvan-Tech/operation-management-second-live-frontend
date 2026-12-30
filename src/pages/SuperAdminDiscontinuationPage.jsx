@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Loader2, Search, X } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 
 function unwrapRows(response) {
   const payload = response?.data ?? response
@@ -99,6 +101,8 @@ export function SuperAdminDiscontinuationPage() {
       setLoading(false)
     }
   }
+
+  useSuperAdminModuleRefresh([SUPER_ADMIN_MODULE_EVENTS.STUDENT_DISCONTINUATION_UPDATED], loadRequests)
 
   useEffect(() => {
     void loadRequests()

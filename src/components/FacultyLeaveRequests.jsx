@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChevronDown, Clock3, MoreVertical, Send, X } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { FacultyWeekOffRequests } from './FacultyWeekOffRequests'
+import { useFacultyRealtimeRefresh } from '../realtime/useFacultyRealtimeRefresh'
+import { FACULTY_REALTIME_EVENTS } from '../realtime/facultyEvents'
 
 const MAX_HALF_DAY_MINUTES = 5 * 60
 const emptyForm = { leaveType: 'PLANNED', fromDate: '', toDate: '', durationType: 'FULL_DAY', halfDayStart: '', halfDayEnd: '', permissionHours: '', permissionStart: '', permissionEnd: '', reason: '' }
@@ -169,6 +171,8 @@ export function FacultyLeaveRequests() {
       setScheduleSlots([])
     }
   }, [])
+
+  useFacultyRealtimeRefresh([FACULTY_REALTIME_EVENTS.LEAVE_UPDATED], load)
 
   async function openDelegatedResolution(session, mode) {
     setDelegatedError('')

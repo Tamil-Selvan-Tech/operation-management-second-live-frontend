@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Ban, MoreVertical, Pencil, Plus, X } from 'lucide-react'
 import { cancelFacultyAssessment, cancelFacultyReassessment, getAssessmentScreenshotBlob, listFacultyExamCourses, listFacultyExamModules, listFacultyExamBatches, listFacultyAssessments, createFacultyAssessment, createFacultyReassessment, updateFacultyAssessment, listAssessmentStudents, evaluateAssessmentSubmission } from '../services/examService'
 import '../styles/ExamsPage.css'
+import { useFacultyRealtimeRefresh } from '../realtime/useFacultyRealtimeRefresh'
+import { FACULTY_REALTIME_EVENTS } from '../realtime/facultyEvents'
 
 const labelDate = (value) => value ? new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)) : '-'
 const emptyForm = { assessmentName: '', courseId: '', moduleId: '', batchId: '', totalMarks: '', startDate: '', endDate: '', startTime: '', endTime: '', details: '' }
@@ -27,6 +29,7 @@ export default function FacultyAssessmentsPage({ embedded = false, selectedCours
   const openAssessmentMenu = (id, event) => { const rect = event.currentTarget.getBoundingClientRect(); const menuWidth = 145; const menuHeight = 92; const top = rect.bottom + menuHeight + 6 <= window.innerHeight ? rect.bottom + 6 : Math.max(8, rect.top - menuHeight - 6); const left = Math.min(Math.max(8, rect.right - menuWidth), window.innerWidth - menuWidth - 8); setActionMenuPosition({ top, left }); setActionMenuId(id) }
   const closeHoveredAssessmentMenu = (id) => { if (pinnedActionMenu !== id) setActionMenuId((current) => current === id ? null : current) }
   const load = () => listFacultyAssessments().then(setRows).catch((e) => setError(e.message))
+  useFacultyRealtimeRefresh([FACULTY_REALTIME_EVENTS.EXAM_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_RESULT_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_SUBMISSION_UPDATED], load)
   useEffect(() => { listFacultyExamCourses().then(setCourses).catch((e) => setError(e.message)); load() }, [])
   useEffect(() => { if (showCreate && !editingId && !reassessmentStudent && !form.courseId && courses.length) setForm((current) => ({ ...current, courseId: courses[0].id })) }, [courses, showCreate, editingId, reassessmentStudent, form.courseId])
   useEffect(() => { if (!form.courseId) { setModules([]); setBatches([]); return }; Promise.all([listFacultyExamModules(form.courseId), listFacultyExamBatches(form.courseId)]).then(([m, b]) => { setModules(m); setBatches(b) }).catch((e) => setError(e.message)) }, [form.courseId])

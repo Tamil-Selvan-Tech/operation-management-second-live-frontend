@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, Download, Search, X } from 'lucide-react'
 import { createBranchCourse, deleteBranchCourse, listAllBranchCourses, updateBranchCourse } from '../services/branchCourseService'
 import { listBranchInstallmentTemplates } from '../services/branchInstallmentTemplateService'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { CourseExcelUpload } from '../components/CourseExcelUpload'
 import '../styles/SuperAdminCoursesPage.css'
 
@@ -81,6 +83,10 @@ export default function SuperAdminCoursesPage({ branches = [], onManageBranch })
   const [loadingInstallmentPlans, setLoadingInstallmentPlans] = useState(false)
   const [courseForm, setCourseForm] = useState({ courseCode: '', name: '', courseType: '', mode: 'Offline', duration: '', hours: '', actualFees: '', registrationFees: '', discount: '', academicTestCount: '1', status: 'Active' })
   const pageSize = 5
+  useSuperAdminModuleRefresh([SUPER_ADMIN_MODULE_EVENTS.COURSE_UPDATED, SUPER_ADMIN_MODULE_EVENTS.COURSE_ASSIGNED], async () => {
+    const result = await listAllBranchCourses({ allBranches: true, limit: 100 })
+    setCourses(Array.isArray(result?.data) ? result.data : [])
+  })
 
   useEffect(() => {
     document.querySelectorAll('.super-admin-course-info').forEach((info) => {

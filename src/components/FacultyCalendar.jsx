@@ -5,6 +5,8 @@ import { getFacultyAttendanceStatus } from '../services/attendanceService'
 import { FACULTY_ATTENDANCE_SYNC_EVENT } from '../lib/facultyAttendanceStore'
 import { dateForDay } from '../lib/facultyWeekOff'
 import { statusStyle } from '../config/facultyCalendarStatusColors'
+import { useFacultyRealtimeRefresh } from '../realtime/useFacultyRealtimeRefresh'
+import { FACULTY_REALTIME_EVENTS } from '../realtime/facultyEvents'
 import '../styles/FacultyCalendar.css'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -219,6 +221,12 @@ export function FacultyCalendar({ faculty, facultyProfile, assignedBatches, week
       setError(requestError?.message || 'Unable to load your calendar.')
     } finally { setLoading(false) }
   }, [facultyId, range.end, range.start])
+  useFacultyRealtimeRefresh([
+    FACULTY_REALTIME_EVENTS.CALENDAR_UPDATED,
+    FACULTY_REALTIME_EVENTS.BATCH_UPDATED,
+    FACULTY_REALTIME_EVENTS.LEAVE_UPDATED,
+    FACULTY_REALTIME_EVENTS.PROFILE_UPDATED,
+  ], load)
   useEffect(() => {
     if (!facultyProfile) return undefined
     const timer = window.setTimeout(() => { load() }, 0)

@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getFacultyStudentExamReport } from '../services/examService'
 import { ReportsTabs } from './FacultyExamReportsPage'
 import '../styles/FacultyExamReports.css'
+import { useFacultyRealtimeRefresh } from '../realtime/useFacultyRealtimeRefresh'
+import { FACULTY_REALTIME_EVENTS } from '../realtime/facultyEvents'
 
 
 function FacultyStudentReportSkeleton() {
@@ -17,9 +19,11 @@ export function FacultyStudentExamReportPage({ embedded = false }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [studentPage, setStudentPage] = useState(1)
+  const loadReport = () => getFacultyStudentExamReport(moduleId, batchId).then(setReport).catch((e) => setError(e.message)).finally(() => setLoading(false))
+  useFacultyRealtimeRefresh([FACULTY_REALTIME_EVENTS.EXAM_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_RESULT_UPDATED, FACULTY_REALTIME_EVENTS.EXAM_SUBMISSION_UPDATED], loadReport)
 
   useEffect(() => {
-    getFacultyStudentExamReport(moduleId, batchId).then(setReport).catch((e) => setError(e.message)).finally(() => setLoading(false))
+    void loadReport()
   }, [moduleId, batchId])
 
   const tabs = <ReportsTabs active="tests" navigate={navigate} showSend={false} />

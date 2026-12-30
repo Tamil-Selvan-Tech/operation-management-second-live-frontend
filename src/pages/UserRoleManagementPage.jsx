@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getCitiesOfState, getCountries, getStatesOfCountry } from '@countrystatecity/countries-browser'
 import { AlertCircle, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ChevronDown, LayoutDashboard, Mail, MapPin, Phone, Shield, UserPlus, Users, X } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { useSuperAdminModuleRefresh } from '../realtime/useSuperAdminModuleRefresh'
+import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import { useLocation, useNavigate } from 'react-router-dom'
 import '../styles/SalesAdminHistoryOverride.css'
 import { deleteBranch, listBranches, updateBranch } from '../services/branchService'
@@ -391,6 +393,8 @@ export function UserRoleManagementPage({ pageType = 'branch', onViewDashboard: b
       setUsersLoading(false)
     }
   }, [isSalesPage, pageTitle])
+
+  useSuperAdminModuleRefresh([SUPER_ADMIN_MODULE_EVENTS.USER_UPDATED, SUPER_ADMIN_MODULE_EVENTS.USER_STATUS_UPDATED, SUPER_ADMIN_MODULE_EVENTS.USER_ROLE_UPDATED, SUPER_ADMIN_MODULE_EVENTS.BRANCH_ADMIN_UPDATED, SUPER_ADMIN_MODULE_EVENTS.SALES_ADMIN_UPDATED, SUPER_ADMIN_MODULE_EVENTS.FACULTY_UPDATED], loadUsers)
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadUsers() }, 0)
