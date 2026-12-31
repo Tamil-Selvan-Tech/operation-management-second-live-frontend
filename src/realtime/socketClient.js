@@ -48,6 +48,9 @@ function createSocket(token) {
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 10000,
+    timeout: 20000,
+    pingInterval: 25000,
+    pingTimeout: 60000,
   })
   nextSocket.on('connect', () => notifyState({ status: 'connected', socketId: nextSocket.id, error: null }))
   nextSocket.on('disconnect', (reason) => notifyState({ status: 'disconnected', socketId: null, reason, error: null }))

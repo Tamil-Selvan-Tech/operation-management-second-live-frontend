@@ -144,7 +144,7 @@ export function SuperAdminNotificationBell({
       setNotifications((current) => {
         if (current.some((item) => String(item.id) === String(incoming.id))) return current
         return [
-          normalizeBellNotification({ ...incoming, message: '', read: false, dropdownViewed: false }),
+          normalizeBellNotification({ ...incoming, read: false, dropdownViewed: false }),
           ...current,
         ]
       })

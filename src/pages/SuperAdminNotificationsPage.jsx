@@ -406,7 +406,7 @@ export function SuperAdminNotificationsPage() {
     if (eventName === 'notification.created' && incoming?.id) {
       setNotifications((current) => {
         if (current.some((item) => String(item.id) === String(incoming.id))) return current
-        return [normalizeNotificationItem({ ...incoming, message: '', read: false }), ...current]
+        return [normalizeNotificationItem({ ...incoming, read: false }), ...current]
       })
     }
 
