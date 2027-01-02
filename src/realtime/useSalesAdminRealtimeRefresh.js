@@ -3,7 +3,10 @@ import { useEffect, useRef } from 'react'
 import { SALES_ADMIN_CONNECTION_READY_EVENT } from './socketClient'
 import { useSocket } from './socketContext'
 
-const DEFAULT_DELAY = 75
+// The server publishes only after the notification transaction commits. Do
+// not add an arbitrary debounce here; fetch immediately and keep REST as the
+// source of truth for the rendered notification list.
+const DEFAULT_DELAY = 0
 
 export function useSalesAdminRealtimeRefresh(eventNames, refresh, { reconnect = true, delay = DEFAULT_DELAY } = {}) {
   const { subscribeEvent, isSalesAdminSocket } = useSocket()

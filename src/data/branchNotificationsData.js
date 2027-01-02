@@ -80,6 +80,18 @@ export function normalizeBranchNotification(notification = {}) {
   const isAccountRoleUpdated = kind === 'account-role-updated'
   const isEmailChanged = kind === 'email-changed'
   const isBranchAdminReplaced = kind === 'branch-admin-replaced'
+  const leadCategoryLabel =
+    kind === 'lead-follow-up-scheduled'
+      ? 'Scheduled Follow-up'
+      : kind === 'lead-follow-up-overdue'
+        ? 'Overdue Follow-up'
+        : kind === 'lead-follow-up-due' && String(notification.requestDescription || '').startsWith('LEAD_FOLLOW_UP_DAILY:')
+          ? 'Daily Reminder'
+          : kind === 'lead-follow-up-due' && /^LEAD_FOLLOW_UP_REMINDER:[^:]+:\d{4}-\d{2}-\d{2}:\d{2}:\d{2}$/i.test(notification.requestDescription || '')
+            ? 'Same-day Timed Reminder'
+            : kind === 'lead-follow-up-due'
+              ? 'Follow-up Due'
+              : ''
   const branchId = String(notification.branchId || notification.targetBranchId || '').trim()
   const branchEmail = String(notification.targetBranchEmail || '').trim().toLowerCase()
 
@@ -137,7 +149,7 @@ export function normalizeBranchNotification(notification = {}) {
         : ''),
     time: formatNotificationTime(createdAt),
     categoryLabel:
-      isCourseEditRequest
+      leadCategoryLabel || (isCourseEditRequest
         ? String(notification.requestStatus || '').trim().toLowerCase() === 'rejected'
           ? 'Rejected'
           : String(notification.requestStatus || '').trim().toLowerCase() === 'accepted'
@@ -163,14 +175,16 @@ export function normalizeBranchNotification(notification = {}) {
                       ? 'Branch Admin'
                 : isFacultyLogin
                   ? 'Faculty'
-                  : String(notification.actionLabel || '').trim() || 'View',
+                : String(notification.actionLabel || '').trim() || 'View'),
     unread: !notification.read,
     dropdownViewed: Boolean(notification.dropdownViewed),
     icon: getNotificationIcon(kind),
     createdAt,
     targetSection:
       String(notification.targetSection || '').trim() ||
-      (isCourseEditRequest || isCourseEditAccepted || isCourseEditUpdated
+      (leadCategoryLabel
+        ? 'lead-management'
+        : isCourseEditRequest || isCourseEditAccepted || isCourseEditUpdated
         ? 'courses'
         : isFacultyReportShared
           ? 'exams-results'
