@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowUpRight, BarChart3, Bell, BookOpen, CalendarClock, CalendarDays, CheckCircle2, CircleX, Clock3, FileSpreadsheet, Flame, GraduationCap, Home, LayoutGrid, LogOut, Mail, PanelLeftClose, PanelLeftOpen, Percent, RefreshCw, Shield, UserRound, UserRoundCheck, UserRoundX, UsersRound, X } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { request, setImpersonateBranchId, setImpersonateSalesAdminId } from '../services/apiClient'
@@ -24,6 +24,18 @@ import { SUPER_ADMIN_MODULE_EVENTS } from '../realtime/dashboardEvents'
 import '../styles/SuperAdminDashboardPage.css'
 import '../styles/SalesAdminDashboardPage.css'
 import '../styles/SalesAdminUploadsPage.css'
+function DashboardSelect({ value, options, onChange, ariaLabel, className = '' }) {
+  const [open, setOpen] = useState(false)
+  const wrapperRef = useRef(null)
+  const selected = options.find((option) => String(option.value) === String(value)) || options[0]
+  useEffect(() => {
+    if (!open) return undefined
+    const close = (event) => { if (!wrapperRef.current?.contains(event.target)) setOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+  return <div ref={wrapperRef} className={'dashboard-custom-select ' + (open ? 'is-open ' : '') + className}><button type="button" className="dashboard-custom-select-trigger" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)}><span>{selected?.label || 'Select'}</span><span className="dashboard-custom-select-arrow" aria-hidden="true" /></button>{open ? <div className="dashboard-custom-select-menu" role="listbox" aria-label={ariaLabel}>{options.map((option) => <button key={String(option.value)} type="button" role="option" aria-selected={String(option.value) === String(value)} className={String(option.value) === String(value) ? 'is-selected' : ''} onClick={() => { onChange(option.value); setOpen(false) }}>{option.label}</button>)}</div> : null}</div>}
+
 const DASHBOARD_METRICS = [
   { key: 'newLeads', label: 'New leads', hint: 'Overall', icon: UsersRound, accent: 'blue' },
   { key: 'totalLeads', label: 'Total leads', hint: 'Overall', icon: BarChart3, accent: 'slate' },
@@ -48,8 +60,8 @@ function formatUpcomingFollowUpDate(value) {
   const dateKey = String(value || '').slice(0, 10)
   const today = new Date()
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
-  if (dateKey === toDateInputValue(today)) return `Today · ${formatDashboardDate(value)}`
-  if (dateKey === toDateInputValue(tomorrow)) return `Tomorrow · ${formatDashboardDate(value)}`
+  if (dateKey === toDateInputValue(today)) return `Today Â· ${formatDashboardDate(value)}`
+  if (dateKey === toDateInputValue(tomorrow)) return `Tomorrow Â· ${formatDashboardDate(value)}`
   return formatDashboardDate(value)
 }
 
@@ -64,6 +76,7 @@ function toDateInputValue(date) {
 
 function dateRangeForPreset(preset, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  if (preset === 'OVERALL') return { from: '1970-01-01', to: toDateInputValue(today) }
   if (preset === 'TODAY') return { from: toDateInputValue(today), to: toDateInputValue(today) }
   if (preset === 'THIS_WEEK') {
     const from = new Date(today)
@@ -85,8 +98,41 @@ function currentWeekDateKeys(now = new Date()) {
   })
 }
 
+function chartDateKeys(period, now = new Date(), range = {}) {
+  const anchorValue = range?.to && /^\d{4}-\d{2}-\d{2}$/.test(String(range.to)) ? `${range.to}T00:00:00` : now
+  const anchor = anchorValue instanceof Date ? anchorValue : new Date(anchorValue)
+  const safeAnchor = Number.isNaN(anchor.getTime()) ? now : anchor
+  if (period === 'THIS_YEAR') return Array.from({ length: 12 }, (_, index) => `${safeAnchor.getFullYear()}-${String(index + 1).padStart(2, '0')}`)
+  if (period === 'THIS_MONTH') {
+    const days = new Date(safeAnchor.getFullYear(), safeAnchor.getMonth() + 1, 0).getDate()
+    return Array.from({ length: days }, (_, index) => toDateInputValue(new Date(safeAnchor.getFullYear(), safeAnchor.getMonth(), index + 1)))
+  }
+  return currentWeekDateKeys(safeAnchor)
+}
+
 function formatChartDate(value) {
+  if (/^\d{4}-\d{2}$/.test(String(value))) return new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${String(value)}-01T00:00:00.000Z`))
   return new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(`${String(value).slice(0, 10)}T00:00:00.000Z`))
+}
+
+function monthKeysBetween(range = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(range.from || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(range.to || ''))) return []
+  const start = new Date(`${range.from}T00:00:00`); const end = new Date(`${range.to}T00:00:00`); const months = []
+  let cursor = new Date(start.getFullYear(), start.getMonth(), 1)
+  while (cursor <= end && months.length < 24) { months.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`); cursor.setMonth(cursor.getMonth() + 1) }
+  return months
+}
+
+function calendarWeeksForMonth(monthKey) {
+  if (!/^\d{4}-\d{2}$/.test(String(monthKey || ''))) return []
+  const [year, month] = monthKey.split('-').map(Number); const first = new Date(year, month - 1, 1); const last = new Date(year, month, 0); const weeks = []
+  const cursor = new Date(first); cursor.setDate(cursor.getDate() - ((cursor.getDay() + 6) % 7))
+  while (cursor <= last && weeks.length < 6) { const weekStart = new Date(cursor); const weekEnd = new Date(cursor); weekEnd.setDate(weekEnd.getDate() + 6); const from = toDateInputValue(weekStart); const to = toDateInputValue(weekEnd); weeks.push({ value: `${from}_${to}`, from, to, label: `Week ${weeks.length + 1} · ${formatChartDate(from)} – ${formatChartDate(to)}` }); cursor.setDate(cursor.getDate() + 7) }
+  return weeks
+}
+
+function formatChartMonth(value) {
+  return new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${String(value)}-01T00:00:00.000Z`))
 }
 
 export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedSuperAdmin = false, salesBranchId = '', readOnlySalesAdmin = false, embeddedSalesAdmin = null, onSwitchDashboard }) {
@@ -108,8 +154,11 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
   const [dashboardLoading, setDashboardLoading] = useState(true)
   const [dashboardReloadKey, setDashboardReloadKey] = useState(0)
   const [chartTooltip, setChartTooltip] = useState(null)
-  const [datePreset, setDatePreset] = useState('THIS_MONTH')
-  const [dateRange, setDateRange] = useState(() => dateRangeForPreset('THIS_MONTH'))
+  const [chartPeriod, setChartPeriod] = useState('THIS_WEEK')
+  const [chartMonth, setChartMonth] = useState('')
+  const [chartWeek, setChartWeek] = useState('ALL')
+  const [datePreset, setDatePreset] = useState('OVERALL')
+  const [dateRange, setDateRange] = useState(() => dateRangeForPreset('OVERALL')); const [customDraftRange, setCustomDraftRange] = useState(() => dateRangeForPreset('CUSTOM'))
   const [selectedBranchId, setSelectedBranchId] = useState('')
   const [branchContextVersion, setBranchContextVersion] = useState(0)
   const [error, setError] = useState('')
@@ -120,6 +169,14 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
   const [logoutLoading, setLogoutLoading] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const [embeddedWorkLog, setEmbeddedWorkLog] = useState(null)
+  const chartMonths = monthKeysBetween(dateRange)
+  const chartWeeks = calendarWeeksForMonth(chartMonth)
+  const selectedChartWeek = chartWeeks.find((week) => week.value === chartWeek)
+  const chartSelectionRange = selectedChartWeek || (chartMonth ? { from: `${chartMonth}-01`, to: toDateInputValue(new Date(Number(chartMonth.slice(0, 4)), Number(chartMonth.slice(5, 7)), 0)) } : null)
+
+  useEffect(() => {
+    if (chartMonths.length > 1 && !chartMonths.includes(chartMonth)) { setChartMonth(chartMonths[0]); setChartWeek('ALL'); setChartPeriod('THIS_MONTH') }
+  }, [chartMonths.join(','), chartMonth])
 
   useEffect(() => {
     if (!embeddedSuperAdmin || !embeddedSalesAdmin?.salesAdminId) return undefined
@@ -154,7 +211,8 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
         setError('')
       }
     })
-    const params = new URLSearchParams({ from: dateRange.from, to: dateRange.to })
+    const params = new URLSearchParams({ from: dateRange.from, to: dateRange.to, chartPeriod }); if (datePreset === 'OVERALL') params.set('scope', 'overall')
+    if (chartSelectionRange) { params.set('chartFrom', chartSelectionRange.from); params.set('chartTo', chartSelectionRange.to) }
     if (selectedBranchId) params.set('branchId', selectedBranchId)
     if (salesBranchId) params.set('salesBranchId', salesBranchId)
     request(`/sales-admins/dashboard?${params.toString()}`)
@@ -162,7 +220,7 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
       .catch((reason) => { if (active) setError(reason?.message || 'Unable to load dashboard') })
       .finally(() => { if (active) setDashboardLoading(false) })
     return () => { active = false }
-  }, [isDashboard, dashboardReloadKey, dateRange.from, dateRange.to, selectedBranchId, salesBranchId])
+  }, [isDashboard, dashboardReloadKey, datePreset, dateRange.from, dateRange.to, chartPeriod, chartSelectionRange?.from, chartSelectionRange?.to, selectedBranchId, salesBranchId])
 
   useEffect(() => {
     if (!isDashboard || salesBranchId) return undefined
@@ -179,7 +237,7 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
   const assignedBranches = dashboard?.profile?.branches || []
   const upcomingFollowUps = dashboard?.followUps?.upcoming || []
   const chartDataByDate = new Map((dashboard?.chart || []).map((row) => [String(row.date).slice(0, 10), row]))
-  const chartRows = currentWeekDateKeys().map((date) => ({ date, leads: 0, admissions: 0, ...chartDataByDate.get(date) }))
+  const chartRows = chartDateKeys(chartPeriod, new Date(), chartSelectionRange || dateRange).map((date) => ({ date, leads: 0, admissions: 0, ...chartDataByDate.get(date) }))
   const statusChart = dashboard?.leadStatusChart || []
   const conversionDetails = dashboard?.conversionDetails || {}
   const followUpSummary = dashboard?.followUps || {}
@@ -194,7 +252,6 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
     state.parts.push(`${color} ${start}% ${state.total}%`)
     return state
   }, { total: 0, parts: [] })
-  const customRangeInvalid = !dateRange.from || !dateRange.to || dateRange.from > dateRange.to
   const closeMobileSidebar = () => setIsMobileSidebarOpen(false)
   const openSalesSection = (section, path) => {
     if (embeddedSuperAdmin) { setEmbeddedSection(section); if (section === 'leads') setEmbeddedPendingTab(false) }
@@ -203,7 +260,21 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
   }
   const refreshDashboard = () => setDashboardReloadKey((current) => current + 1)
   useSalesAdminRealtimeRefresh(Object.values(SUPER_ADMIN_MODULE_EVENTS), refreshDashboard)
-  const chooseDatePreset = (preset) => { setDatePreset(preset); if (preset !== 'CUSTOM') setDateRange(dateRangeForPreset(preset)) }
+  const chooseDatePreset = (preset) => { setDatePreset(preset); if (preset === 'CUSTOM') setCustomDraftRange(datePreset === 'OVERALL' ? dateRangeForPreset('CUSTOM') : dateRange); else setDateRange(dateRangeForPreset(preset)) }
+  const openMetric = (key) => {
+    const params = new URLSearchParams()
+    if (key === 'newLeads') params.set('status', 'DRAFT')
+    else if (['hotLeads', 'warmLeads', 'coldLeads', 'closedLeads'].includes(key)) params.set('stage', key.replace('Leads', '').toUpperCase())
+    else if (key === 'admissionsCompleted' || key === 'convertedLeads') params.set('status', 'CONVERTED')
+    if (selectedBranchId) params.set('branchId', selectedBranchId)
+    const target = '/dashboard/sales-admin/leads' + (params.toString() ? '?' + params.toString() : '')
+    if (embeddedSuperAdmin) openSalesSection('leads', target)
+    else navigate(target)
+  }
+  const applyCustomRange = () => {
+    if (!customDraftRange.from || !customDraftRange.to || customDraftRange.from > customDraftRange.to) return
+    setDateRange(customDraftRange)
+  }
   const updateChartTooltip = (event, row) => {
     const wrapper = event.currentTarget.closest('.sales-admin-dashboard-chart-wrap')
     if (!wrapper) return
@@ -312,41 +383,32 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
 
                 <section className="sales-admin-dashboard-date-filter" aria-label="Dashboard date filter">
                   <div className="sales-admin-dashboard-date-filter-title"><CalendarDays size={16} /><span>Report period</span></div>
-                  <select aria-label="Select report period" value={datePreset} onChange={(event) => chooseDatePreset(event.target.value)}>
-                    <option value="TODAY">Today</option>
-                    <option value="THIS_WEEK">This week</option>
-                    <option value="THIS_MONTH">This month</option>
-                    <option value="THIS_YEAR">This year</option>
-                    <option value="CUSTOM">Custom date range</option>
-                  </select>
-                  <label className="sales-admin-dashboard-branch-filter"><span>Branch</span><select aria-label="Filter dashboard by branch" value={selectedBranchId} onChange={(event) => setSelectedBranchId(event.target.value)}><option value="">All branches</option>{assignedBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.branchName}</option>)}</select></label>
-                  {datePreset === 'CUSTOM' ? <div className="sales-admin-dashboard-date-inputs"><label>From<input aria-label="Report start date" type="date" value={dateRange.from} onChange={(event) => setDateRange((current) => ({ ...current, from: event.target.value }))} /></label><span>to</span><label>To<input aria-label="Report end date" type="date" value={dateRange.to} onChange={(event) => setDateRange((current) => ({ ...current, to: event.target.value }))} /></label></div> : null}
-                  <span className="sales-admin-dashboard-date-range-label">{formatDashboardDate(dateRange.from)} – {formatDashboardDate(dateRange.to)}</span>
-                  {customRangeInvalid ? <small className="sales-admin-dashboard-range-error">Choose a valid start and end date.</small> : null}
+                  <DashboardSelect ariaLabel="Select report period" value={datePreset} onChange={chooseDatePreset} options={[{ value: 'OVERALL', label: 'Overall' }, { value: 'TODAY', label: 'Today' }, { value: 'THIS_WEEK', label: 'This week' }, { value: 'THIS_MONTH', label: 'This month' }, { value: 'THIS_YEAR', label: 'This year' }, { value: 'CUSTOM', label: 'Custom date range' }]} />
+                  <label className="sales-admin-dashboard-branch-filter"><span>Branch</span><DashboardSelect ariaLabel="Filter dashboard by branch" value={selectedBranchId} onChange={setSelectedBranchId} options={[{ value: '', label: 'All branches' }, ...assignedBranches.map((branch) => ({ value: branch.id, label: branch.branchName }))]} /></label>
+                  {datePreset === 'CUSTOM' ? <><div className="sales-admin-dashboard-date-inputs"><label>From<input aria-label="Report start date" type="date" value={customDraftRange.from} onChange={(event) => setCustomDraftRange((current) => ({ ...current, from: event.target.value }))} /></label><span>to</span><label>To<input aria-label="Report end date" type="date" value={customDraftRange.to} onChange={(event) => setCustomDraftRange((current) => ({ ...current, to: event.target.value }))} /></label></div><button type="button" className="sales-admin-dashboard-date-apply" onClick={applyCustomRange} disabled={!customDraftRange.from || !customDraftRange.to || customDraftRange.from > customDraftRange.to}>Apply</button></> : null}
+                  <span className="sales-admin-dashboard-date-range-label">{datePreset === 'OVERALL' ? 'All time' : `${formatDashboardDate(dateRange.from)} – ${formatDashboardDate(dateRange.to)}`}</span>
+                  {datePreset === 'CUSTOM' && (!customDraftRange.from || !customDraftRange.to || customDraftRange.from > customDraftRange.to) ? <small className="sales-admin-dashboard-range-error">Choose a valid start and end date.</small> : null}
                 </section>
 
                 {error ? <div className="sales-admin-dashboard-error" role="alert"><span>{error}</span><button type="button" onClick={refreshDashboard}>Try again</button></div> : null}
 
                 <section className="sales-admin-dashboard-cards" aria-label="Sales dashboard metrics">
                   {DASHBOARD_METRICS.map(({ key, label, hint, icon: Icon, accent, percent }) => (
-                    <article className={`sales-admin-dashboard-metric is-${accent}`} key={key}>
+                    <button type="button" className={`sales-admin-dashboard-metric is-${accent}`} key={key} onClick={() => openMetric(key)} disabled={dashboardLoading} title={`Open ${label}`}>
                       <div className="sales-admin-dashboard-metric-top">
                         <span className="sales-admin-dashboard-metric-icon"><Icon size={18} strokeWidth={2.2} /></span>
                         <span className="sales-admin-dashboard-metric-trend" aria-hidden="true"><ArrowUpRight size={14} /></span>
                       </div>
                       <span className="sales-admin-dashboard-metric-label">{label}</span>
-                      <strong>{dashboardLoading ? <span className="sales-admin-dashboard-value-skeleton" aria-label="Loading" /> : cards[key] == null && key === 'closedLeads' ? '0' : cards[key] == null || !Number.isFinite(Number(cards[key])) ? '—' : `${Number(cards[key]).toLocaleString('en-IN')}${percent ? '%' : ''}`}</strong>
+                      <strong>{dashboardLoading ? <span className="sales-admin-dashboard-value-skeleton" aria-label="Loading" /> : cards[key] == null && key === 'closedLeads' ? '0' : cards[key] == null || !Number.isFinite(Number(cards[key])) ? 'â€”' : `${Number(cards[key]).toLocaleString('en-IN')}${percent ? '%' : ''}`}</strong>
                       <small>{hint}</small>
-                    </article>
+                    </button>
                   ))}
                 </section>
 
                 <section className="sales-admin-dashboard-analytics" aria-label="Sales overview charts">
                   <article className="sales-admin-dashboard-panel sales-admin-dashboard-chart-panel">
-                    <header className="sales-admin-dashboard-panel-header">
-                      <div><span className="sales-admin-dashboard-panel-icon is-blue"><BarChart3 size={17} /></span><div><h2>Sales overview</h2><p>Current week · daily lead and admission counts</p></div></div>
-                      <span className="sales-admin-dashboard-total-pill">Current week</span>
-                    </header>
+                    <header className="sales-admin-dashboard-panel-header"><div><span className="sales-admin-dashboard-panel-icon is-blue"><BarChart3 size={17} /></span><div><h2>Sales overview</h2><p>{chartPeriod === 'THIS_YEAR' ? 'Monthly lead and admission counts' : 'Daily lead and admission counts'}</p></div></div><div className="sales-admin-dashboard-chart-filters"><label className="sales-admin-dashboard-chart-filter"><span className="sr-only">Sales overview period</span><DashboardSelect ariaLabel="Sales overview period" value={chartPeriod} onChange={setChartPeriod} options={[{ value: 'THIS_WEEK', label: 'This week' }, { value: 'THIS_MONTH', label: 'This month' }, { value: 'THIS_YEAR', label: 'This year' }]} /></label>{chartMonths.length > 1 ? <><DashboardSelect ariaLabel="Chart month" value={chartMonth} onChange={(value) => { setChartMonth(value); setChartWeek('ALL'); setChartPeriod('THIS_MONTH') }} options={chartMonths.map((month) => ({ value: month, label: formatChartMonth(month) }))} /><DashboardSelect ariaLabel="Chart week" value={chartWeek} onChange={(value) => { setChartWeek(value); setChartPeriod('THIS_WEEK') }} options={[{ value: 'ALL', label: 'All weeks' }, ...chartWeeks]} /></> : null}</div></header>
                     {dashboardLoading ? <div className="sales-admin-dashboard-chart-skeleton" /> : chartRows.length ? <>
                       <div className="sales-admin-dashboard-chart-legend"><span><i className="is-leads" />Leads</span><span><i className="is-admissions" />Admissions</span></div>
                       <div className="sales-admin-dashboard-chart-wrap">
@@ -409,9 +471,9 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
                         {upcomingFollowUps.map((lead) => (
                           <article className="sales-admin-dashboard-followup-row" key={lead.id}>
                             <span className={`sales-admin-dashboard-stage-dot is-${String(lead.stage || '').toLowerCase()}`} aria-hidden="true" />
-                            <div className="sales-admin-dashboard-followup-person"><strong>{lead.studentName || 'Unnamed lead'}</strong><span>{[lead.leadId, lead.branch?.branchName, lead.course?.name].filter(Boolean).join(' · ') || 'Lead details unavailable'}</span></div>
+                            <div className="sales-admin-dashboard-followup-person"><strong>{lead.studentName || 'Unnamed lead'}</strong><span>{[lead.leadId, lead.branch?.branchName, lead.course?.name].filter(Boolean).join(' Â· ') || 'Lead details unavailable'}</span></div>
                             <span className={`sales-admin-dashboard-followup-stage is-${String(lead.stage || '').toLowerCase()}`}>{formatLeadStage(lead.stage)}</span>
-                            <time dateTime={lead.nextFollowUpDate}>{formatUpcomingFollowUpDate(lead.nextFollowUpDate)}{lead.nextFollowUpTimeLabel ? ` · ${lead.nextFollowUpTimeLabel}` : ''}</time>
+                            <time dateTime={lead.nextFollowUpDate}>{formatUpcomingFollowUpDate(lead.nextFollowUpDate)}{lead.nextFollowUpTimeLabel ? ` Â· ${lead.nextFollowUpTimeLabel}` : ''}</time>
                           </article>
                         ))}
                       </div>
@@ -425,7 +487,7 @@ export function SalesAdminDashboardPage({ embeddedBranchAdmin = false, embeddedS
           </main>
         </div>
       </div>
-      {isLogoutConfirmOpen ? <div className="sales-admin-modal-backdrop"><div className="sales-admin-confirm-modal sales-admin-logout-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="sales-admin-logout-title"><button type="button" className="sales-admin-logout-confirm-close" aria-label="Close logout confirmation" onClick={() => setIsLogoutConfirmOpen(false)} disabled={logoutLoading}>&times;</button><h2 id="sales-admin-logout-title">Confirm Logout</h2><p>Are you leaving for the day, or will you return to continue your work?</p>{logoutError ? <div className="sales-admin-dashboard-error" role="alert">{logoutError}</div> : null}<div><button type="button" onClick={() => void handleConfirmLogout('return')} disabled={logoutLoading}>{logoutLoading ? 'Saving...' : 'Yes, I’ll Return'}</button><button type="button" className="is-logout-confirm" onClick={() => void handleConfirmLogout('done')} disabled={logoutLoading}>{logoutLoading ? 'Saving...' : 'No, I’m Done for Today'}</button></div></div></div> : null}
+      {isLogoutConfirmOpen ? <div className="sales-admin-modal-backdrop"><div className="sales-admin-confirm-modal sales-admin-logout-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="sales-admin-logout-title"><button type="button" className="sales-admin-logout-confirm-close" aria-label="Close logout confirmation" onClick={() => setIsLogoutConfirmOpen(false)} disabled={logoutLoading}>&times;</button><h2 id="sales-admin-logout-title">Confirm Logout</h2><p>Are you leaving for the day, or will you return to continue your work?</p>{logoutError ? <div className="sales-admin-dashboard-error" role="alert">{logoutError}</div> : null}<div><button type="button" onClick={() => void handleConfirmLogout('return')} disabled={logoutLoading}>{logoutLoading ? 'Saving...' : 'Yes, Iâ€™ll Return'}</button><button type="button" className="is-logout-confirm" onClick={() => void handleConfirmLogout('done')} disabled={logoutLoading}>{logoutLoading ? 'Saving...' : 'No, Iâ€™m Done for Today'}</button></div></div></div> : null}
     </section>
   )
 }

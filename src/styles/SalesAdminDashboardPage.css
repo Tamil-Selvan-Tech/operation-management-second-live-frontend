@@ -1847,3 +1847,68 @@
 @keyframes sales-crm-report-skeleton-shimmer { 0% { background-position:120% 0; } 100% { background-position:-120% 0; } }
 @media(max-width:900px) { .sales-crm-report-skeleton-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } .sales-crm-report-skeleton-stage-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:620px) { .sales-crm-report-skeleton-metrics, .sales-crm-report-skeleton-stage-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .sales-crm-report-skeleton-context { flex-direction:column; } .sales-crm-report-skeleton-row { min-width:700px; } .sales-crm-report-skeleton-table { overflow-x:auto; } }
+
+.sales-admin-dashboard-metric { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.sales-admin-dashboard-metric:disabled { cursor: wait; opacity: .72; transform: none; }
+.sales-admin-dashboard-date-apply { height: 34px; padding: 6px 13px; border: 1px solid #2875e8; border-radius: 8px; background: #2875e8; color: #fff; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.sales-admin-dashboard-date-apply:hover { background: #1d63ce; border-color: #1d63ce; }
+.sales-admin-dashboard-date-apply:disabled { cursor: not-allowed; opacity: .5; }
+
+.sales-admin-dashboard-chart-filter select { min-height: 32px; padding: 5px 10px; border: 1px solid #d9e4f1; border-radius: 8px; background: #fff; color: #2a4262; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.sales-admin-dashboard-chart-filter select:focus { border-color: #2875e8; outline: 2px solid rgba(40, 117, 232, .12); }
+
+/* Dashboard filters use the same compact report-control treatment as Monthly Reports. */
+.sales-admin-dashboard-date-filter {
+  align-items: flex-end;
+  gap: 12px;
+  padding: 13px 15px;
+  border-color: #d8e2ef;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #ffffff 0%, #fbfdff 100%);
+  box-shadow: 0 6px 18px rgb(30 69 120 / 5%);
+}
+.sales-admin-dashboard-date-filter-title,
+.sales-admin-dashboard-branch-filter { flex-direction: column; align-items: flex-start; gap: 5px; color: #63758e; font-size: 10px; font-weight: 800; }
+.sales-admin-dashboard-date-filter-title { flex-direction: row; align-items: center; min-height: 37px; color: #2875e8; }
+.sales-admin-dashboard-date-filter select,
+.sales-admin-dashboard-date-inputs input,
+.sales-admin-dashboard-chart-filter select {
+  min-height: 37px;
+  border-color: #d8e2ef;
+  border-radius: 9px;
+  background: #fbfdff;
+  color: #29415f;
+  font-size: 12px;
+  font-weight: 650;
+}
+.sales-admin-dashboard-date-filter select:hover,
+.sales-admin-dashboard-date-inputs input:hover,
+.sales-admin-dashboard-chart-filter select:hover { border-color: #9bbbe9; background: #fff; }
+.sales-admin-dashboard-date-filter select:focus,
+.sales-admin-dashboard-date-inputs input:focus,
+.sales-admin-dashboard-chart-filter select:focus { border-color: #82aef0; outline: 3px solid rgb(37 99 235 / 12%); background: #fff; }
+.sales-admin-dashboard-date-range-label { min-height: 37px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid #e1e9f3; border-radius: 9px; background: #f7faff; color: #6e8097; }
+.sales-admin-dashboard-chart-filter select { min-width: 122px; }
+@media (max-width: 560px) {
+  .sales-admin-dashboard-date-filter { align-items: stretch; }
+  .sales-admin-dashboard-date-filter-title, .sales-admin-dashboard-branch-filter, .sales-admin-dashboard-date-filter > select, .sales-admin-dashboard-date-inputs, .sales-admin-dashboard-chart-filter select { width: 100%; }
+  .sales-admin-dashboard-date-range-label { margin-left: 0; justify-content: center; }
+}
+
+.dashboard-custom-select { position: relative; min-width: 145px; }
+.dashboard-custom-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 37px; box-sizing: border-box; padding: 8px 11px; border: 1px solid #d8e2ef; border-radius: 9px; background: #fbfdff; color: #29415f; font: inherit; font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; }
+.dashboard-custom-select-trigger:hover, .dashboard-custom-select.is-open .dashboard-custom-select-trigger { border-color: #2875e8; background: #fff; box-shadow: 0 0 0 3px rgb(37 99 235 / 12%); }
+.dashboard-custom-select-arrow { color: #2875e8; font-size: 14px; font-weight: 800; line-height: 1; }
+.dashboard-custom-select-menu { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 100%; min-width: 180px; box-sizing: border-box; padding: 7px; border: 1px solid #dce6f2; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgb(30 69 120 / 16%); }
+.dashboard-custom-select-menu button { display: block; width: 100%; padding: 10px 10px; border: 0; border-radius: 8px; background: transparent; color: #1d3556; font: inherit; font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; }
+.dashboard-custom-select-menu button:hover, .dashboard-custom-select-menu button.is-selected { background: #eaf2ff; color: #1457b8; }
+.dashboard-custom-select-menu button.is-selected { font-weight: 800; }
+.sales-admin-dashboard-branch-filter .dashboard-custom-select { min-width: 145px; }
+.sales-admin-dashboard-chart-filter .dashboard-custom-select { min-width: 122px; }
+@media (max-width: 560px) { .dashboard-custom-select, .sales-admin-dashboard-branch-filter .dashboard-custom-select, .sales-admin-dashboard-chart-filter .dashboard-custom-select { width: 100%; min-width: 0; } }
+.dashboard-custom-select-arrow { width: 7px; height: 7px; box-sizing: border-box; border-right: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .16s ease; }
+.dashboard-custom-select.is-open .dashboard-custom-select-arrow { transform: rotate(225deg) translate(-1px, -1px); }
+
+.sales-admin-dashboard-chart-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sales-admin-dashboard-chart-filters .dashboard-custom-select { min-width: 132px; }
+@media (max-width: 760px) { .sales-admin-dashboard-chart-filters { width: 100%; } .sales-admin-dashboard-chart-filters .dashboard-custom-select { flex: 1 1 140px; } }
