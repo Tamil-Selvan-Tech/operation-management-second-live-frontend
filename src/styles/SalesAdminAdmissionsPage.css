@@ -55,3 +55,4 @@
 .sales-admissions-summary article[role="button"]{cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}.sales-admissions-summary article[role="button"]:hover,.sales-admissions-summary article[role="button"].is-selected{border-color:#86afe8;box-shadow:0 8px 20px rgb(38 100 190 / 12%);transform:translateY(-1px)}.sales-admissions-summary article[role="button"]:focus-visible{outline:3px solid rgb(37 99 235 / 18%);outline-offset:2px}
 .sales-admission-view-batches > svg,
 .sales-admission-send-request > svg { width: 14px; height: 14px; flex: 0 0 14px; stroke-width: 2; }
+.sales-admissions-table-wrap td .lead-course-warning { display: block; width: fit-content; margin-top: 5px; padding: 3px 8px; border: 1px solid #f3d39a; border-radius: 999px; background: #fff7e6; color: #9a5b00; font-size: 10px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
